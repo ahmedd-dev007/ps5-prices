@@ -73,7 +73,7 @@ async function loadHours() { // fills in games that have none yet, one at a time
 }
 
 // ---------- My Games ----------
-let data = store.get('data') || { games: [], stores: {}, must: 'fr-FR' };
+let loaded = false, data = store.get('data') || { games: [], stores: {}, must: 'fr-FR' };
 const keep = () => store.set('data', data);
 const say = (t, bad) => { $('note').textContent = ''; if (t) $('note').append(el('div', 'note' + (bad ? ' err' : ''), t)); };
 function price(lab, r, main, sub) {
@@ -86,7 +86,7 @@ function glow() { // faint light in the covers' colours, so the glass has someth
 }
 function draw() {
   const L = $('list'); L.textContent = ''; glow();
-  if (!data.games.length) { L.append(el('div', 'empty', link ? 'No games yet. Tap + to add one.' : '')); return; }
+  if (!data.games.length) { L.append(el('div', 'empty', link && loaded ? 'No games yet. Tap + to add one.' : '')); return; }
   const mine = data.games.filter(g => g.bought).sort((a, b) => b.bought - a.bought);
   for (const g of data.games.filter(g => !g.bought)) {
     const d = g.data, b = d.rows[0], m = d.rows.find(r => r.c === data.must), c = el('div', 'card'), n = el('div', 'in'), t = el('div', 'top'), h = el('div');
@@ -108,19 +108,19 @@ function draw() {
 function ownedCard(g) { // a banner with the real artwork, so it never looks like a wishlist card
   const c = el('div', 'card owned'), art = el('div', 'hero'), n = el('div', 'in'), tag = el('div', 'tag'), ho = hoursText(g.hours);
   if (g.tint) c.style.setProperty('--c', shade(g.tint)); else tint(g);
-  if (g.img.startsWith(IMG)) art.style.backgroundImage = `url("${encodeURI(g.img)}?w=600")`;
+  const pic = g.wide || g.img; if (pic.startsWith(IMG)) art.style.backgroundImage = `url("${encodeURI(pic)}?w=1080")`;
   tag.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5.500 12.500l4.500 4.500 8.500-9.500"/></svg>'; tag.setAttribute('role', 'img'); tag.setAttribute('aria-label', 'Purchased');
   n.append(tag, el('div', 'name', g.name)); if (ho) n.append(el('div', 's', ho));
   c.append(art, el('div', 'veil'), n); c.onclick = () => details(g); return c;
 }
 function setBought(g, on) {
   const was = g.bought; g.bought = on ? Date.now() : 0; keep(); draw(); say(on ? `${g.name} is now at the bottom, with the games you own.` : `${g.name} is back on your wishlist.`);
-  call('bought', g.id, on).catch(x => { g.bought = was; keep(); draw(); say(x.message, 1); });
+  call('bought', g.id, on).then(r => { const wide = JSON.parse(r).wide; if (wide !== undefined && wide !== g.wide) { g.wide = wide; keep(); draw(); } }).catch(x => { g.bought = was; keep(); draw(); say(x.message, 1); });
 }
 async function load() {
   if (!link) return setup();
   if (!data.games.length) say('Loading your games...');
-  try { data = JSON.parse(await call('list')); keep(); say(''); draw(); loadHours(); } catch (e) { say(e.message, 1); }
+  try { data = JSON.parse(await call('list')); loaded = true; keep(); say(''); draw(); loadHours(); for (const g of data.games.filter(g => g.bought && g.wide === undefined)) call('bought', g.id, true).then(r => { const w = JSON.parse(r).wide; const n = data.games.find(x => x.id === g.id); if (n && w !== undefined) { n.wide = w; keep(); draw(); } }).catch(() => {}); } catch (e) { say(e.message, 1); }
 }
 function put(g, old) {
   const i = data.games.findIndex(x => x.id === (old || g.id)); data.games = data.games.filter((x, k) => k === i || x.id !== g.id);
@@ -159,6 +159,11 @@ function setup() {
 
 // ---------- Notifications ----------
 const inApp = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const born = Date.now();
+if ('serviceWorker' in navigator) { // the app is kept on the phone, so it opens at once; a newer version is fetched behind it
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('message', e => { if (!e.data || !e.data.fresh || Date.now() - born > 20000 || !$('sheet').hidden || Date.now() - (store.get('reloaded') || 0) < 60000) return; store.set('reloaded', Date.now()); location.reload(); });
+}
 const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 let pushKey = store.get('pushKey') || '', pushKnown = !!store.get('pushKnown'), pushBusy = false, pushErr = '';
 const worker = canPush ? navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready) : null; if (worker) worker.catch(() => {});
