@@ -244,6 +244,7 @@ $('tab1').onclick = () => $('psplus').hidden ? tab(1) : $('psplus').scrollTo({ t
   NAV.addEventListener('pointerup', end); NAV.addEventListener('pointercancel', end); NAV.addEventListener('pointerleave', e => { if (!moved) end(e); });
   NAV.addEventListener('click', e => { if (moved) { e.stopPropagation(); moved = false; } }, true);
 }
+for (const v of document.querySelectorAll('.view')) v.addEventListener('scroll', () => v.style.setProperty('--s', Math.min(1, Math.max(0, v.scrollTop / 64)).toFixed(3)), { passive: true }); // the title blurs away while scrolling
 $('plus').onclick = () => link ? addSheet() : setup();
 let last = Date.now(); document.addEventListener('visibilitychange', () => { if (!document.hidden && link && Date.now() - last > 600000) { last = Date.now(); load(); } });
 draw(); drawPlus(); pushCard(); load().then(openGame); if (link) pushCheck();
