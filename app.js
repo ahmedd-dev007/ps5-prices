@@ -113,12 +113,16 @@ async function dlCall(arg) {
 const dlDo = (arg, text) => { if (text) say(text); return dlCall(arg).catch(e => { say(e.message, 1); drawDl(); }); };
 function follow(id, name, img, gb) { dlDo({ add: [{ id: String(id), name: name.slice(0, 200), img, gb: gb || 0 }] }, `${name} will show its progress once the PS5 starts downloading.`); }
 async function macLink(b) { try { await navigator.clipboard.writeText(location.origin + location.pathname + `#s=${link.s}&k=${link.k}`); b.textContent = 'Copied'; } catch { b.textContent = 'Not copied'; } }
+function dlAsk(id, fresh) { // a download that is already running: count on from what the PS5 shows
+  const d = dlOf(id); if (!d) return; const i = el('input', 'find'), m = el('div', 'err'); i.type = 'text'; i.inputMode = 'decimal'; i.placeholder = 'For example 45'; i.setAttribute('aria-label', 'Percent shown on the PS5');
+  open(el('h2', '', d.name), el('div', 'dim', 'What % does your PS5 show for it right now, under Downloads?'), i, m, btn('Save', 'go', () => { const v = parseFloat(i.value.replace(',', '.')); if (!(v > 0 && v <= 99)) { m.textContent = 'Type a number from 1 to 99.'; return; } close(); dlDo({ pos: [{ id, pct: v }] }); }), ...(fresh ? [btn("It hasn't started yet", '', close)] : [])); i.focus();
+}
 function dlSheet(id) {
   const d = dlOf(id); if (!d) return; const go = (arg, t) => () => { close(); dlDo(arg, t); }, B = [];
   if (d.st !== 'done') B.push(btn(d.gb ? `Change the size (${d.gb} GB)` : 'Enter the size', '', () => {
     const i = el('input', 'find'); i.type = 'text'; i.inputMode = 'decimal'; i.placeholder = 'Size in GB'; i.value = d.gb || ''; i.setAttribute('aria-label', 'Size in GB'); const m = el('div', 'err');
     open(el('h2', '', d.name), el('div', 'dim', 'Use the size your PS5 shows under Downloads.'), i, m, btn('Save', 'go', () => { const v = parseFloat(i.value.replace(',', '.')); if (!(v > 0 && v <= 2000)) { m.textContent = 'Type a number, like 65.4'; return; } close(); dlDo({ size: [{ id, gb: v }] }); })); i.focus();
-  }), btn('It has finished', '', go({ fin: [id] })), btn('Start counting again', '', go({ add: [{ id, name: d.name, img: d.img, gb: d.gb }] })));
+  }), btn('Set the % shown on the PS5', '', () => dlAsk(id)), btn('It has finished', '', go({ fin: [id] })), btn('Start counting again', '', go({ add: [{ id, name: d.name, img: d.img, gb: d.gb }] })));
   open(el('h2', '', d.name), el('div', 'dim', dlLine(d)), ...B, btn(d.st === 'done' ? 'Remove from downloads' : 'Stop following', 'bad', go({ drop: [id] })));
 }
 setInterval(() => { if (link && !document.hidden && dlLive() && Date.now() - dlAt > 19000) dlCall().catch(() => drawDl()); }, 5000);
@@ -200,6 +204,7 @@ function details(g) {
   open(el('h2', '', g.name),
     btn(`Open the ${data.stores[b.c]} store`, 'go', () => window.open(`https://store.playstation.com/${b.c.toLowerCase()}/concept/${encodeURIComponent(g.id)}`, '_blank', 'noopener')),
     btn('Not this game?', '', async () => { open(el('h2', '', 'Which game did you mean?'), el('div', 'dim', 'Looking...')); try { const o = JSON.parse(await call('search', g.q)), k = o.map(m => { const r = el('button', 'row', m.name + (m.ps5 ? '' : ' (PS4)')); r.onclick = async () => { close(); say(`Checking every region for ${m.name}...`); try { const n = JSON.parse(await call('add', g.q, m)); if (n.id !== g.id) call('remove', g.id).catch(() => {}); put(n, g.id); say(''); loadHours(); } catch (e) { say(e.message, 1); } }; return r; }); open(el('h2', '', 'Which game did you mean?'), ...k); } catch (e) { open(el('div', 'err', e.message)); } }),
+    ...(g.bought ? [dlOf(g.id) ? btn('See its download', '', () => dlSheet(String(g.id))) : btn('Follow its download', '', async () => { close(); $('games').scrollTop = 0; await dlDo({ add: [{ id: String(g.id), name: g.name.slice(0, 200), img: g.img, gb: 0 }] }); dlAsk(String(g.id), true); })] : []),
     btn(g.bought ? 'Put back on the wishlist' : 'I bought this game', '', () => { close(); setBought(g, !g.bought); }),
     btn('Remove', 'bad', () => { close(); data.games = data.games.filter(x => x !== g && x.id !== g.id); keep(); draw(); call('remove', g.id).catch(e => say(e.message, 1)); }), T);
 }
