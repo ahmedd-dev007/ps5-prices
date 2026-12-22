@@ -60,6 +60,18 @@ function tint(g) {
   }).catch(() => {});
 }
 
+// ---------- Hours to finish ----------
+const hrs = n => n < 1 ? Math.round(n * 60) + ' min' : (n % 1 ? Math.floor(n) + '½' : n) + (n === 1 ? ' hour' : ' hours');
+function hoursText(h) { if (!h) return ''; const s = h[0] || h[1]; if (!s && !h[2]) return `About ${hrs(h[3])} of play`; return s ? hrs(s) + ' to finish' + (h[2] > s ? `, ${hrs(h[2])} for everything` : '') : hrs(h[2]) + ' for everything'; }
+let hoursBusy = false;
+async function loadHours() { // fills in games that have none yet, one at a time
+  if (hoursBusy) return; hoursBusy = true;
+  for (const id of data.games.filter(g => !g.hoursAt || Date.now() - g.hoursAt > (g.hours ? 2592e6 : 2592e5)).map(g => g.id)) {
+    try { const r = JSON.parse(await call('hours', String(id))), g = data.games.find(x => x.id === id); if (g) { const was = hoursText(g.hours); Object.assign(g, r); keep(); if (hoursText(g.hours) !== was) draw(); } } catch { break; }
+  }
+  hoursBusy = false;
+}
+
 // ---------- My Games ----------
 let data = store.get('data') || { games: [], stores: {}, must: 'fr-FR' };
 const keep = () => store.set('data', data);
@@ -84,15 +96,16 @@ function draw() {
     bell.onclick = e => { e.stopPropagation(); g.alert = !g.alert; keep(); draw(); if (g.alert && canPush && Notification.permission === 'default') pushOn(); say(g.alert ? `You'll be told when ${g.name} drops.` : ''); call('alert', g.id, g.alert).catch(x => { g.alert = !g.alert; keep(); draw(); say(x.message, 1); }); };
     t.append(im, h, bell); const p = el('div', 'pr'); p.append(price(data.stores[b.c], b, usd(b), b.t), price(data.stores[data.must], m, m && m.t, m && m.u ? 'about ' + usd(m) : '')); n.append(t, p);
     const lw = lowText(g, m); if (lw) n.append(el('div', 'low' + (lw[1] ? ' now' : ''), lw[0]));
+    const ho = hoursText(g.hours); if (ho) n.append(el('div', 'low', ho));
     const seen = new Set(); for (const a of [d.alt, d.altFr]) if (a && !seen.has(a.c + a.n)) { seen.add(a.c + a.n); n.append(el('div', 'alt', `${a.n} costs less: ${a.t} in ${data.stores[a.c]} (about ${usd(a)})`)); }
     c.append(n); c.onclick = () => details(g); L.append(c);
   }
-  const f = el('div', 'foot', 'Tap a game for every region. '), x = el('button', '', 'Send a test alert'); x.onclick = () => call('test').then(m => say(`Test alert sent to ${m}.`)).catch(e => say(e.message, 1)); f.append(x); L.append(f);
+  const f = el('div', 'foot', 'Tap a game for every region. Hours from HowLongToBeat, through Deku Deals. '), x = el('button', '', 'Send a test alert'); x.onclick = () => call('test').then(m => say(`Test alert sent to ${m}.`)).catch(e => say(e.message, 1)); f.append(x); L.append(f);
 }
 async function load() {
   if (!link) return setup();
   if (!data.games.length) say('Loading your games...');
-  try { data = JSON.parse(await call('list')); keep(); say(''); draw(); } catch (e) { say(e.message, 1); }
+  try { data = JSON.parse(await call('list')); keep(); say(''); draw(); loadHours(); } catch (e) { say(e.message, 1); }
 }
 function put(g, old) {
   const i = data.games.findIndex(x => x.id === (old || g.id)); data.games = data.games.filter((x, k) => k === i || x.id !== g.id);
@@ -101,7 +114,7 @@ function put(g, old) {
 async function add(text) {
   const bad = [];
   for (const q of text.split(/[,\n]/).map(s => s.trim()).filter(Boolean)) { say(`Checking every region for ${q}...`); try { put(JSON.parse(await call('add', q, null))); } catch (e) { bad.push(e.message); } }
-  say(bad.join(' '), 1);
+  say(bad.join(' '), 1); loadHours();
 }
 
 // ---------- Sheets ----------
@@ -120,7 +133,7 @@ function details(g) {
   const b = g.data.rows[0];
   open(el('h2', '', g.name),
     btn(`Open the ${data.stores[b.c]} store`, 'go', () => window.open(`https://store.playstation.com/${b.c.toLowerCase()}/concept/${encodeURIComponent(g.id)}`, '_blank', 'noopener')),
-    btn('Not this game?', '', async () => { open(el('h2', '', 'Which game did you mean?'), el('div', 'dim', 'Looking...')); try { const o = JSON.parse(await call('search', g.q)), k = o.map(m => { const r = el('button', 'row', m.name + (m.ps5 ? '' : ' (PS4)')); r.onclick = async () => { close(); say(`Checking every region for ${m.name}...`); try { const n = JSON.parse(await call('add', g.q, m)); if (n.id !== g.id) call('remove', g.id).catch(() => {}); put(n, g.id); say(''); } catch (e) { say(e.message, 1); } }; return r; }); open(el('h2', '', 'Which game did you mean?'), ...k); } catch (e) { open(el('div', 'err', e.message)); } }),
+    btn('Not this game?', '', async () => { open(el('h2', '', 'Which game did you mean?'), el('div', 'dim', 'Looking...')); try { const o = JSON.parse(await call('search', g.q)), k = o.map(m => { const r = el('button', 'row', m.name + (m.ps5 ? '' : ' (PS4)')); r.onclick = async () => { close(); say(`Checking every region for ${m.name}...`); try { const n = JSON.parse(await call('add', g.q, m)); if (n.id !== g.id) call('remove', g.id).catch(() => {}); put(n, g.id); say(''); loadHours(); } catch (e) { say(e.message, 1); } }; return r; }); open(el('h2', '', 'Which game did you mean?'), ...k); } catch (e) { open(el('div', 'err', e.message)); } }),
     btn('Remove', 'bad', () => { close(); data.games = data.games.filter(x => x !== g && x.id !== g.id); keep(); draw(); call('remove', g.id).catch(e => say(e.message, 1)); }), T);
 }
 function setup() {
@@ -172,7 +185,7 @@ if (canPush) navigator.serviceWorker.addEventListener('message', e => { if (e.da
 // ---------- PS Plus ----------
 let plus = store.get('plus'), plusBusy = false;
 function tiles(L) { const d = el('div', 'tiles'); for (const g of L) { const a = el('button', 'tile'), im = el('img'); im.loading = 'lazy'; im.alt = ''; im.src = IMG + g[2] + '?w=260'; a.append(im, el('span', '', g[1])); a.onclick = () => about(g); d.append(a); } return d; }
-const infos = store.get('infos') || {}; let showing = null; // info is kept for 30 days
+const infos = store.get('infos2') || {}; let showing = null; // info is kept for 30 days
 function colourOf(u) { return new Promise(ok => { if (!/^data:image\/(jpeg|png|webp);base64,/.test(u || '')) return ok(null); const im = new Image(); im.onerror = () => ok(null); im.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 48; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 48, 48); ok(mainColor(x.getImageData(0, 0, 48, 48).data)); }; im.src = u; }); }
 function fact(lab, big, sub) { const d = el('div'); d.append(el('div', 's', lab), el('div', 'big', big), el('div', 's', sub)); return d; }
 function aboutCard(g, i, err) { // same card as My Games
@@ -182,6 +195,7 @@ function aboutCard(g, i, err) { // same card as My Games
   if (i) {
     const p = el('div', 'pr'), k = i.type ? i.type.split(', ') : ['Not listed'];
     p.append(fact('Download size', i.gb ? (i.gb < 10 ? i.gb.toFixed(1) : Math.round(i.gb)) + ' GB' : 'Not listed', i.gb ? i.on + ' version' : ''), fact('Type', k[0], k.slice(1).join(', ')));
+    const H = i.hours; if (H) { const s = H[0] || H[1]; if (s) p.append(fact(H[0] ? 'Finish the story' : 'Finish with extras', hrs(s), '')); if (H[2]) p.append(fact('Do everything', hrs(H[2]), '')); if (H[3]) p.append(fact('Typical play time', hrs(H[3]), '')); }
     n.append(p, el('p', 'story', i.text || 'The store page has no description for this game.'));
   } else n.append(el('p', 'story', err || 'Loading game info...'));
   c.append(n); return c;
@@ -192,15 +206,15 @@ async function about(g) {
   if (old && Date.now() - old.at < 2592e6) return show(old);
   show(null);
   try {
-    const r = JSON.parse(await call('info', g[0])), i = { at: Date.now(), type: r.type, text: r.text, gb: r.gb, on: r.on, tint: await colourOf(r.cover) };
-    infos[g[0]] = i; store.set('infos', infos); if (showing === g[0] && !$('sheet').hidden) show(i);
+    const r = JSON.parse(await call('info', g[0])), i = { at: Date.now(), type: r.type, text: r.text, gb: r.gb, on: r.on, hours: r.hours, tint: await colourOf(r.cover) };
+    if (!r.again) { infos[g[0]] = i; store.set('infos2', infos); } if (showing === g[0] && !$('sheet').hidden) show(i);
   } catch (e) { if (showing === g[0] && !$('sheet').hidden) show(null, e.message); }
 }
 function drawPlus() {
   const v = $('plusBody'); v.textContent = ''; if (!plus) return;
   const h1 = el('h2', '', 'This month'), end = plus.month[0] && plus.month[0][3] ? el('div', 'gold', 'Claim before ' + day(plus.month[0][3])) : null, t1 = tiles(plus.month);
   const h2 = el('h2', '', 'Extra '), c = el('small', '', plus.extra.length + ' games'), t2 = tiles(plus.extra), none = el('div', 'empty', 'No PS Plus game with that name.'); h2.style.margin = '22px 4px 12px'; h2.append(c); none.hidden = true;
-  v.append(h1); if (end) v.append(end); v.append(t1, h2, t2, none, el('div', 'foot', `Checked game by game in the Ukrainian store on ${day(plus.at)}.`));
+  v.append(h1); if (end) v.append(end); v.append(t1, h2, t2, none, el('div', 'foot', `Checked game by game in the Ukrainian store on ${day(plus.at)}. Hours from HowLongToBeat, through Deku Deals.`));
   filter = () => {
     const q = $('find').value.trim().toLowerCase(), pick = (L, t) => { let n = 0; L.forEach((g, k) => { const on = g[1].toLowerCase().includes(q); t.children[k].hidden = !on; n += on; }); return n; }, a = pick(plus.month, t1), b = pick(plus.extra, t2);
     h1.hidden = t1.hidden = !a; if (end) end.hidden = !a; h2.hidden = t2.hidden = !b; c.textContent = b + (b === 1 ? ' game' : ' games'); none.hidden = !!(a + b);
