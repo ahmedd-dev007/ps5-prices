@@ -68,8 +68,12 @@ function price(lab, r, main, sub) {
   const d = el('div'); d.append(el('div', 's', lab)); if (!r) { d.append(el('div', 's', 'Not sold there')); return d; }
   d.append(el('div', 'big', main), el('div', 's', sub), r.o ? el('div', 'off', `-${r.o}%${r.e ? ', until ' + day(r.e) : ''}`) : el('div', 's', 'No discount')); return d;
 }
+function glow() { // faint light in the covers' colours, so the glass has something to pick up
+  const at = ['12% 12%', '92% 38%', '18% 68%', '85% 96%'], c = data.games.filter(g => g.tint).slice(0, 4).map(g => shade(g.tint));
+  $('glow').style.background = at.map((p, i) => `radial-gradient(circle at ${p},rgba(${c[i % c.length] || '40,62,110'},.9),transparent 46%)`).join(',');
+}
 function draw() {
-  const L = $('list'); L.textContent = '';
+  const L = $('list'); L.textContent = ''; glow();
   if (!data.games.length) { L.append(el('div', 'empty', link ? 'No games yet. Tap + to add one.' : '')); return; }
   for (const g of data.games) {
     const d = g.data, b = d.rows[0], m = d.rows.find(r => r.c === data.must), c = el('div', 'card'), n = el('div', 'in'), t = el('div', 'top'), h = el('div');
@@ -128,21 +132,39 @@ function setup() {
 let plus = store.get('plus'), plusBusy = false;
 function tiles(L) { const d = el('div', 'tiles'); for (const g of L) { const a = el('button', 'tile'), im = el('img'); im.loading = 'lazy'; im.alt = ''; im.src = IMG + g[2] + '?w=260'; a.append(im, el('span', '', g[1])); a.onclick = () => window.open('https://store.playstation.com/uk-ua/concept/' + encodeURIComponent(g[0]), '_blank', 'noopener'); d.append(a); } return d; }
 function drawPlus() {
-  const v = $('plusBody'); v.textContent = ''; if (!plus) return; v.append(el('h2', '', 'This month')); if (plus.month[0] && plus.month[0][3]) v.append(el('div', 'gold', 'Claim before ' + day(plus.month[0][3])));
-  v.append(tiles(plus.month)); const h = el('h2', '', 'Extra '), c = el('small', '', plus.extra.length + ' games'); h.style.marginTop = '22px'; h.append(c);
-  const i = el('input', 'find'), t = tiles(plus.extra); i.placeholder = 'Find a game'; i.setAttribute('aria-label', 'Find a game'); i.type = 'search'; i.enterKeyHint = 'search'; i.onkeydown = e => { if (e.key === 'Enter') i.blur(); };
-  i.oninput = () => { let n = 0; const q = i.value.trim().toLowerCase(); plus.extra.forEach((g, k) => { const on = g[1].toLowerCase().includes(q); t.children[k].hidden = !on; n += on; }); c.textContent = n + ' games'; };
-  v.append(h, i, t, el('div', 'foot', `Checked game by game in the Ukrainian store on ${day(plus.at)}.`));
+  const v = $('plusBody'); v.textContent = ''; if (!plus) return;
+  const h1 = el('h2', '', 'This month'), end = plus.month[0] && plus.month[0][3] ? el('div', 'gold', 'Claim before ' + day(plus.month[0][3])) : null, t1 = tiles(plus.month);
+  const h2 = el('h2', '', 'Extra '), c = el('small', '', plus.extra.length + ' games'), t2 = tiles(plus.extra), none = el('div', 'empty', 'No PS Plus game with that name.'); h2.style.margin = '22px 4px 12px'; h2.append(c); none.hidden = true;
+  v.append(h1); if (end) v.append(end); v.append(t1, h2, t2, none, el('div', 'foot', `Checked game by game in the Ukrainian store on ${day(plus.at)}.`));
+  filter = () => {
+    const q = $('find').value.trim().toLowerCase(), pick = (L, t) => { let n = 0; L.forEach((g, k) => { const on = g[1].toLowerCase().includes(q); t.children[k].hidden = !on; n += on; }); return n; }, a = pick(plus.month, t1), b = pick(plus.extra, t2);
+    h1.hidden = t1.hidden = !a; if (end) end.hidden = !a; h2.hidden = t2.hidden = !b; c.textContent = b + (b === 1 ? ' game' : ' games'); none.hidden = !!(a + b);
+  };
+  filter();
 }
+let filter = () => {};
+function seek(on) { $('plusHead').classList.toggle('on', on); $('seek').setAttribute('aria-expanded', on); $('seek').setAttribute('aria-label', on ? 'Close search' : 'Search PS Plus'); if (on) $('find').focus(); else { $('find').value = ''; $('find').blur(); filter(); } }
+$('seek').onclick = () => seek(!$('plusHead').classList.contains('on'));
+$('find').oninput = () => { filter(); $('psplus').scrollTop = 0; };
+$('find').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') seek(false); };
 async function loadPlus() {
   if (plusBusy || !link || (plus && Date.now() - plus.at < 43200000)) return; plusBusy = true;
   if (!plus) $('plusBody').append(el('div', 'note', 'Loading PS Plus in Ukraine...'));
   try { plus = JSON.parse(await call('plus')); store.set('plus', plus); drawPlus(); } catch (e) { if (!plus) { $('plusBody').textContent = ''; $('plusBody').append(el('div', 'note err', e.message)); } }
   plusBusy = false;
 }
-function tab(n) { $('games').hidden = n !== 0; $('psplus').hidden = n !== 1; $('tab0').classList.toggle('sel', n === 0); $('tab1').classList.toggle('sel', n === 1); if (n) loadPlus(); }
+const NAV = document.querySelector('nav');
+function tab(n) { NAV.style.setProperty('--x', n); $('games').hidden = n !== 0; $('psplus').hidden = n !== 1; $('tab0').classList.toggle('sel', n === 0); $('tab1').classList.toggle('sel', n === 1); if (n) loadPlus(); }
 $('tab0').onclick = () => $('games').hidden ? tab(0) : $('games').scrollTo({ top: 0, behavior: 'smooth' });
 $('tab1').onclick = () => $('psplus').hidden ? tab(1) : $('psplus').scrollTo({ top: 0, behavior: 'smooth' });
+{ // hold the glass and slide it, like the system tab bar
+  let x0 = null, moved = false; const spot = e => { const r = NAV.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left - r.width / 4) / (r.width / 2))); };
+  NAV.addEventListener('pointerdown', e => { x0 = e.clientX; moved = false; NAV.classList.add('hold'); });
+  NAV.addEventListener('pointermove', e => { if (x0 === null) return; if (!moved && Math.abs(e.clientX - x0) > 8) { moved = true; NAV.classList.add('drag'); NAV.setPointerCapture(e.pointerId); } if (moved) NAV.style.setProperty('--x', spot(e)); });
+  const end = e => { if (x0 === null) return; x0 = null; NAV.classList.remove('hold', 'drag'); if (moved) tab(e.type === 'pointerup' ? Math.round(spot(e)) : $('games').hidden ? 1 : 0); };
+  NAV.addEventListener('pointerup', end); NAV.addEventListener('pointercancel', end); NAV.addEventListener('pointerleave', e => { if (!moved) end(e); });
+  NAV.addEventListener('click', e => { if (moved) { e.stopPropagation(); moved = false; } }, true);
+}
 $('plus').onclick = () => link ? addSheet() : setup();
 let last = Date.now(); document.addEventListener('visibilitychange', () => { if (!document.hidden && link && Date.now() - last > 600000) { last = Date.now(); load(); } });
 draw(); drawPlus(); load();
