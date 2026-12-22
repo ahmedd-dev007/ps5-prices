@@ -81,13 +81,13 @@ function draw() {
     const im = el('img'); im.alt = ''; im.src = g.img + '?w=180'; h.append(el('div', 'name', g.name)); if (d.plus) h.append(el('div', 'pl', plusText(d.plus))); if (!d.ps5) h.append(el('div', 's', 'PS4 game, plays on PS5'));
     const bell = el('button', 'bell'); bell.setAttribute('aria-label', 'Alerts for ' + g.name); bell.setAttribute('aria-pressed', !!g.alert);
     bell.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3.500h16L18 13V9a6 6 0 0 0-6-6zM9.500 19a2.600 2.600 0 0 0 5 0z"/></svg>';
-    bell.onclick = e => { e.stopPropagation(); g.alert = !g.alert; keep(); draw(); say(g.alert ? `You'll get an email when ${g.name} drops.` : ''); call('alert', g.id, g.alert).catch(x => { g.alert = !g.alert; keep(); draw(); say(x.message, 1); }); };
+    bell.onclick = e => { e.stopPropagation(); g.alert = !g.alert; keep(); draw(); if (g.alert && canPush && Notification.permission === 'default') pushOn(); say(g.alert ? `You'll be told when ${g.name} drops.` : ''); call('alert', g.id, g.alert).catch(x => { g.alert = !g.alert; keep(); draw(); say(x.message, 1); }); };
     t.append(im, h, bell); const p = el('div', 'pr'); p.append(price(data.stores[b.c], b, usd(b), b.t), price(data.stores[data.must], m, m && m.t, m && m.u ? 'about ' + usd(m) : '')); n.append(t, p);
     const lw = lowText(g, m); if (lw) n.append(el('div', 'low' + (lw[1] ? ' now' : ''), lw[0]));
     const seen = new Set(); for (const a of [d.alt, d.altFr]) if (a && !seen.has(a.c + a.n)) { seen.add(a.c + a.n); n.append(el('div', 'alt', `${a.n} costs less: ${a.t} in ${data.stores[a.c]} (about ${usd(a)})`)); }
     c.append(n); c.onclick = () => details(g); L.append(c);
   }
-  const f = el('div', 'foot', 'Tap a game for every region. '), x = el('button', '', 'Send a test alert'); x.onclick = () => call('test').then(() => say('Test alert sent to your Gmail.')).catch(e => say(e.message, 1)); f.append(x); L.append(f);
+  const f = el('div', 'foot', 'Tap a game for every region. '), x = el('button', '', 'Send a test alert'); x.onclick = () => call('test').then(m => say(`Test alert sent to ${m}.`)).catch(e => say(e.message, 1)); f.append(x); L.append(f);
 }
 async function load() {
   if (!link) return setup();
@@ -125,8 +125,49 @@ function details(g) {
 }
 function setup() {
   const i = el('input', 'find'); i.placeholder = 'Paste your private link'; i.setAttribute('aria-label', 'Private link'); const m = el('div', 'err');
-  open(el('h2', '', 'Connect your tracker'), el('div', 'dim', 'Paste the private link you were given. It is saved only on this phone.'), i, m, btn('Connect', 'go', () => { const l = readLink(i.value); if (!l) { m.textContent = 'That link is not complete. Copy all of it and try again.'; return; } link = l; store.set('link', l); close(); load(); }));
+  open(el('h2', '', 'Connect your tracker'), el('div', 'dim', 'Paste the private link you were given. It is saved only on this phone.'), i, m, btn('Connect', 'go', () => { const l = readLink(i.value); if (!l) { m.textContent = 'That link is not complete. Copy all of it and try again.'; return; } link = l; store.set('link', l); close(); load(); pushCard(); pushCheck(); }));
 }
+
+// ---------- Notifications ----------
+const inApp = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+let pushKey = store.get('pushKey') || '', pushKnown = !!store.get('pushKnown'), pushBusy = false, pushErr = '';
+const worker = canPush ? navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready) : null; if (worker) worker.catch(() => {});
+function pushCard() {
+  const b = $('push'); b.textContent = ''; if (!link) return;
+  const box = (t, act) => { const d = el('div', 'note ask'); d.append(el('div', pushErr ? 'err' : '', pushErr || t)); if (act) { const x = el('button', 'on', pushBusy ? 'Wait...' : 'Turn on'); x.disabled = pushBusy; x.onclick = pushOn; d.append(x); } b.append(d); };
+  if (canPush) {
+    if (Notification.permission === 'denied') box('Notifications are off. Turn them on in Settings > Notifications > PS5 Prices.');
+    else if (Notification.permission === 'default' || !pushKnown) box('Get alerts as notifications on this iPhone.', true);
+  } else if (/iPhone|iPad/.test(navigator.userAgent)) box(inApp ? 'Notifications need iOS 16.4 or later. Update your iPhone in Settings > General.' : 'To get notifications, tap Share, then Add to Home Screen, and open the app from there.');
+}
+async function subscribe() {
+  if (!pushKey) { pushKey = JSON.parse(await call('push', '')).key; store.set('pushKey', pushKey); }
+  const w = await worker; let s = await w.pushManager.getSubscription();
+  const have = s && s.options.applicationServerKey ? btoa(String.fromCharCode(...new Uint8Array(s.options.applicationServerKey))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : pushKey;
+  if (s && have !== pushKey) { await s.unsubscribe(); s = null; }
+  s = s || await w.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushKey });
+  await call('pushOn', s.toJSON()); pushKnown = true; store.set('pushKnown', true);
+}
+async function pushOn() {
+  if (pushBusy) return; pushBusy = true; pushErr = '';
+  try { const ask = Notification.requestPermission(); pushCard(); if (await ask === 'granted') await subscribe(); } // the question must come straight from the tap
+  catch (e) { pushErr = e.message; }
+  pushBusy = false; pushCard();
+}
+async function pushCheck() { // each time the app opens: is this phone still registered, and did an alert fail to arrive?
+  try {
+    const s = canPush && Notification.permission === 'granted' ? await (await worker).pushManager.getSubscription() : null, r = JSON.parse(await call('push', s ? s.endpoint : ''));
+    if (r.key !== pushKey) { pushKey = r.key; store.set('pushKey', pushKey); }
+    pushKnown = r.on; store.set('pushKnown', r.on);
+    if (r.missed.length) say('While notifications were not reaching you: ' + r.missed.join(' | '));
+    if (canPush && Notification.permission === 'granted' && !r.on) await subscribe();
+  } catch (e) { console.warn(e.message); }
+  pushCard();
+}
+let goTo = new URLSearchParams(location.search).get('g');
+function openGame() { const g = goTo && data.games.find(x => String(x.id) === goTo); if (!g) return; goTo = null; if (location.search) history.replaceState(null, '', location.pathname + location.hash); tab(0); details(g); }
+if (canPush) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.g) { goTo = String(e.data.g); load().then(openGame); } });
 
 // ---------- PS Plus ----------
 let plus = store.get('plus'), plusBusy = false;
@@ -191,4 +232,4 @@ $('tab1').onclick = () => $('psplus').hidden ? tab(1) : $('psplus').scrollTo({ t
 }
 $('plus').onclick = () => link ? addSheet() : setup();
 let last = Date.now(); document.addEventListener('visibilitychange', () => { if (!document.hidden && link && Date.now() - last > 600000) { last = Date.now(); load(); } });
-draw(); drawPlus(); load();
+draw(); drawPlus(); pushCard(); load().then(openGame); if (link) pushCheck();
