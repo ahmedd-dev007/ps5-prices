@@ -41,3 +41,4 @@ table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:ta
 @media(prefers-reduced-motion:reduce){#sheet{animation:none}}
 @media(prefers-reduced-motion:reduce){#lens,.round{transition:none}#plusHead.on #find{animation:none}}
 @media(prefers-reduced-transparency:reduce){.pane,.round,.find,#sheet{background:#232936;-webkit-backdrop-filter:none;backdrop-filter:none}}
+.about{margin:4px 0 14px;cursor:default}.about .top img{width:68px;height:68px;border-radius:15px}.about .in{padding:16px 18px 18px}.about .big{white-space:normal;font-size:24px}.story{margin:14px 0 0;padding-top:13px;border-top:.5px solid rgba(255,255,255,.18);font-size:15px;line-height:1.45}

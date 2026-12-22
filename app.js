@@ -105,8 +105,8 @@ async function add(text) {
 }
 
 // ---------- Sheets ----------
-function open(...kids) { const b = $('sheetBody'); b.textContent = ''; b.append(...kids); $('shade').hidden = $('sheet').hidden = false; $('sheet').scrollTop = 0; }
-function close() { $('shade').hidden = $('sheet').hidden = true; }
+function open(...kids) { if (!kids[0].classList.contains('about')) showing = null; const b = $('sheetBody'); b.textContent = ''; b.append(...kids); $('shade').hidden = $('sheet').hidden = false; $('sheet').scrollTop = 0; }
+function close() { showing = null; $('shade').hidden = $('sheet').hidden = true; }
 $('shade').onclick = close;
 { let y = 0, s = 0; const S = $('sheet'); S.addEventListener('touchstart', e => { y = e.touches[0].clientY; s = S.scrollTop; }, { passive: true }); S.addEventListener('touchend', e => { if (s <= 0 && e.changedTouches[0].clientY - y > 90) close(); }, { passive: true }); }
 function btn(x, c, fn) { const b = el('button', 'btn ' + c, x); b.onclick = fn; return b; }
@@ -130,7 +130,31 @@ function setup() {
 
 // ---------- PS Plus ----------
 let plus = store.get('plus'), plusBusy = false;
-function tiles(L) { const d = el('div', 'tiles'); for (const g of L) { const a = el('button', 'tile'), im = el('img'); im.loading = 'lazy'; im.alt = ''; im.src = IMG + g[2] + '?w=260'; a.append(im, el('span', '', g[1])); a.onclick = () => window.open('https://store.playstation.com/uk-ua/concept/' + encodeURIComponent(g[0]), '_blank', 'noopener'); d.append(a); } return d; }
+function tiles(L) { const d = el('div', 'tiles'); for (const g of L) { const a = el('button', 'tile'), im = el('img'); im.loading = 'lazy'; im.alt = ''; im.src = IMG + g[2] + '?w=260'; a.append(im, el('span', '', g[1])); a.onclick = () => about(g); d.append(a); } return d; }
+const infos = store.get('infos') || {}; let showing = null; // info is kept for 30 days
+function colourOf(u) { return new Promise(ok => { if (!/^data:image\/(jpeg|png|webp);base64,/.test(u || '')) return ok(null); const im = new Image(); im.onerror = () => ok(null); im.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 48; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 48, 48); ok(mainColor(x.getImageData(0, 0, 48, 48).data)); }; im.src = u; }); }
+function fact(lab, big, sub) { const d = el('div'); d.append(el('div', 's', lab), el('div', 'big', big), el('div', 's', sub)); return d; }
+function aboutCard(g, i, err) { // same card as My Games
+  const c = el('div', 'card about'), n = el('div', 'in'), t = el('div', 'top'), h = el('div'), im = el('img'), src = IMG + g[2];
+  if (i && i.tint) { const a = el('div', 'art'), v = el('div', 'veil'), k = shade(i.tint); c.style.background = `rgb(${k})`; a.style.backgroundImage = `url("${encodeURI(src)}?w=180")`; v.style.background = `rgba(${k},.6)`; c.append(a, v); }
+  im.alt = ''; im.src = src + '?w=180'; h.append(el('div', 'name', g[1]), el('div', 'pl', plus.month.includes(g) ? 'Free this month with PS Plus' + (g[3] ? ' (until ' + day(g[3]) + ')' : '') : 'Included in PS Plus Extra')); t.append(im, h); n.append(t);
+  if (i) {
+    const p = el('div', 'pr'), k = i.type ? i.type.split(', ') : ['Not listed'];
+    p.append(fact('Download size', i.gb ? (i.gb < 10 ? i.gb.toFixed(1) : Math.round(i.gb)) + ' GB' : 'Not listed', i.gb ? i.on + ' version' : ''), fact('Type', k[0], k.slice(1).join(', ')));
+    n.append(p, el('p', 'story', i.text || 'The store page has no description for this game.'));
+  } else n.append(el('p', 'story', err || 'Loading game info...'));
+  c.append(n); return c;
+}
+async function about(g) {
+  const show = (i, err) => open(aboutCard(g, i, err), ...(err ? [btn('Try again', '', () => about(g))] : []));
+  $('find').blur(); showing = g[0]; const old = infos[g[0]];
+  if (old && Date.now() - old.at < 2592e6) return show(old);
+  show(null);
+  try {
+    const r = JSON.parse(await call('info', g[0])), i = { at: Date.now(), type: r.type, text: r.text, gb: r.gb, on: r.on, tint: await colourOf(r.cover) };
+    infos[g[0]] = i; store.set('infos', infos); if (showing === g[0] && !$('sheet').hidden) show(i);
+  } catch (e) { if (showing === g[0] && !$('sheet').hidden) show(null, e.message); }
+}
 function drawPlus() {
   const v = $('plusBody'); v.textContent = ''; if (!plus) return;
   const h1 = el('h2', '', 'This month'), end = plus.month[0] && plus.month[0][3] ? el('div', 'gold', 'Claim before ' + day(plus.month[0][3])) : null, t1 = tiles(plus.month);
