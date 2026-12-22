@@ -46,3 +46,9 @@ table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:ta
 #tab0 svg{transform:scale(1.17)}#tab1 svg{transform:scale(.86)}
 header h1{filter:blur(calc(var(--s,0)*12px));opacity:calc(1 - var(--s,0));transform:translateY(calc(var(--s,0)*-6px)) scale(calc(1 - var(--s,0)*.06));transform-origin:0 50%;will-change:filter,opacity}
 #plus{filter:blur(calc(var(--s,0)*12px));opacity:calc(1 - var(--s,0))}.gone #plus{visibility:hidden}
+.more{display:flex;align-items:flex-end;gap:12px}.more>div{flex:1;min-width:0}
+.got{flex:none;position:relative;font-size:13px;font-weight:600;border-radius:99px;padding:8px 14px;margin-top:10px;background:rgba(255,255,255,.14);box-shadow:inset 0 1px 1px rgba(255,255,255,.35),inset 0 -1px 1px rgba(255,255,255,.12)}.got::after{content:"";position:absolute;inset:-6px}
+.mine{margin-top:26px}.owned{min-height:150px;display:flex;align-items:flex-end;background:rgb(var(--c,28,34,45));box-shadow:0 0 26px rgba(125,240,168,.2)}.owned::after{box-shadow:inset 0 0 0 2px var(--go),inset 0 1px 14px rgba(125,240,168,.3)}
+.hero{position:absolute;inset:0 0 0 38%;background-size:cover;background-position:50% 30%}.owned .veil{background:linear-gradient(90deg,rgb(var(--c,28,34,45)) 44%,rgba(var(--c,28,34,45),.82) 58%,rgba(var(--c,28,34,45),.2) 80%,transparent)}
+.owned .in{width:64%;padding:16px 0 16px 18px}.owned .name{font-size:18px;font-weight:700}.owned .s{margin-top:5px}
+.tag{width:34px;height:34px;border-radius:50%;background:var(--go);color:#0b2015;display:grid;place-items:center;margin-bottom:10px;box-shadow:0 0 14px rgba(125,240,168,.45)}.tag svg{width:21px;fill:none;stroke:currentColor;stroke-width:3.200;stroke-linecap:round;stroke-linejoin:round}

@@ -62,7 +62,7 @@ function tint(g) {
 
 // ---------- Hours to finish ----------
 const hrs = n => n < 1 ? Math.round(n * 60) + ' min' : (n % 1 ? Math.floor(n) + '½' : n) + (n === 1 ? ' hour' : ' hours');
-function hoursText(h) { if (!h) return ''; const s = h[0] || h[1]; if (!s && !h[2]) return `About ${hrs(h[3])} of play`; return s ? hrs(s) + ' to finish' + (h[2] > s ? `, ${hrs(h[2])} for everything` : '') : hrs(h[2]) + ' for everything'; }
+function hoursText(h) { if (!h) return ''; const s = h[0] || h[1]; if (!s && !h[2]) return `About ${hrs(h[3])} of play`; return s ? hrs(s) + ' to finish' + (h[2] > s ? `, ${hrs(h[2]).replace(/ hours?$/, '')} for everything` : '') : hrs(h[2]) + ' for everything'; }
 let hoursBusy = false;
 async function loadHours() { // fills in games that have none yet, one at a time
   if (hoursBusy) return; hoursBusy = true;
@@ -87,7 +87,8 @@ function glow() { // faint light in the covers' colours, so the glass has someth
 function draw() {
   const L = $('list'); L.textContent = ''; glow();
   if (!data.games.length) { L.append(el('div', 'empty', link ? 'No games yet. Tap + to add one.' : '')); return; }
-  for (const g of data.games) {
+  const mine = data.games.filter(g => g.bought).sort((a, b) => b.bought - a.bought);
+  for (const g of data.games.filter(g => !g.bought)) {
     const d = g.data, b = d.rows[0], m = d.rows.find(r => r.c === data.must), c = el('div', 'card'), n = el('div', 'in'), t = el('div', 'top'), h = el('div');
     if (g.tint) { const a = el('div', 'art'), v = el('div', 'veil'), k = shade(g.tint); c.style.background = `rgb(${k})`; if (g.img.startsWith(IMG)) a.style.backgroundImage = `url("${encodeURI(g.img)}?w=180")`; v.style.background = `rgba(${k},.6)`; c.append(a, v); } else tint(g);
     const im = el('img'); im.alt = ''; im.src = g.img + '?w=180'; h.append(el('div', 'name', g.name)); if (d.plus) h.append(el('div', 'pl', plusText(d.plus))); if (!d.ps5) h.append(el('div', 's', 'PS4 game, plays on PS5'));
@@ -95,12 +96,26 @@ function draw() {
     bell.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3.500h16L18 13V9a6 6 0 0 0-6-6zM9.500 19a2.600 2.600 0 0 0 5 0z"/></svg>';
     bell.onclick = e => { e.stopPropagation(); g.alert = !g.alert; keep(); draw(); if (g.alert && canPush && Notification.permission === 'default') pushOn(); say(g.alert ? `You'll be told when ${g.name} drops.` : ''); call('alert', g.id, g.alert).catch(x => { g.alert = !g.alert; keep(); draw(); say(x.message, 1); }); };
     t.append(im, h, bell); const p = el('div', 'pr'); p.append(price(data.stores[b.c], b, usd(b), b.t), price(data.stores[data.must], m, m && m.t, m && m.u ? 'about ' + usd(m) : '')); n.append(t, p);
+    const more = el('div', 'more'), lines = el('div'), got = el('button', 'got', 'Bought it'); got.setAttribute('aria-label', 'I bought ' + g.name); got.onclick = e => { e.stopPropagation(); setBought(g, true); }; more.append(lines, got);
     const lw = lowText(g, m); if (lw) n.append(el('div', 'low' + (lw[1] ? ' now' : ''), lw[0]));
-    const ho = hoursText(g.hours); if (ho) n.append(el('div', 'low', ho));
+    const ho = hoursText(g.hours); if (ho) lines.append(el('div', 'low', ho));
     const seen = new Set(); for (const a of [d.alt, d.altFr]) if (a && !seen.has(a.c + a.n)) { seen.add(a.c + a.n); n.append(el('div', 'alt', `${a.n} costs less: ${a.t} in ${data.stores[a.c]} (about ${usd(a)})`)); }
-    c.append(n); c.onclick = () => details(g); L.append(c);
+    n.append(more); c.append(n); c.onclick = () => details(g); L.append(c);
   }
+  if (mine.length) { const w = el('div', 'mine'); for (const g of mine) w.append(ownedCard(g)); L.append(w); }
   const f = el('div', 'foot', 'Tap a game for every region. Hours from HowLongToBeat, through Deku Deals. '), x = el('button', '', 'Send a test alert'); x.onclick = () => call('test').then(m => say(`Test alert sent to ${m}.`)).catch(e => say(e.message, 1)); f.append(x); L.append(f);
+}
+function ownedCard(g) { // a banner with the real artwork, so it never looks like a wishlist card
+  const c = el('div', 'card owned'), art = el('div', 'hero'), n = el('div', 'in'), tag = el('div', 'tag'), ho = hoursText(g.hours);
+  if (g.tint) c.style.setProperty('--c', shade(g.tint)); else tint(g);
+  if (g.img.startsWith(IMG)) art.style.backgroundImage = `url("${encodeURI(g.img)}?w=600")`;
+  tag.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5.500 12.500l4.500 4.500 8.500-9.500"/></svg>'; tag.setAttribute('role', 'img'); tag.setAttribute('aria-label', 'Purchased');
+  n.append(tag, el('div', 'name', g.name)); if (ho) n.append(el('div', 's', ho));
+  c.append(art, el('div', 'veil'), n); c.onclick = () => details(g); return c;
+}
+function setBought(g, on) {
+  const was = g.bought; g.bought = on ? Date.now() : 0; keep(); draw(); say(on ? `${g.name} is now at the bottom, with the games you own.` : `${g.name} is back on your wishlist.`);
+  call('bought', g.id, on).catch(x => { g.bought = was; keep(); draw(); say(x.message, 1); });
 }
 async function load() {
   if (!link) return setup();
@@ -134,6 +149,7 @@ function details(g) {
   open(el('h2', '', g.name),
     btn(`Open the ${data.stores[b.c]} store`, 'go', () => window.open(`https://store.playstation.com/${b.c.toLowerCase()}/concept/${encodeURIComponent(g.id)}`, '_blank', 'noopener')),
     btn('Not this game?', '', async () => { open(el('h2', '', 'Which game did you mean?'), el('div', 'dim', 'Looking...')); try { const o = JSON.parse(await call('search', g.q)), k = o.map(m => { const r = el('button', 'row', m.name + (m.ps5 ? '' : ' (PS4)')); r.onclick = async () => { close(); say(`Checking every region for ${m.name}...`); try { const n = JSON.parse(await call('add', g.q, m)); if (n.id !== g.id) call('remove', g.id).catch(() => {}); put(n, g.id); say(''); loadHours(); } catch (e) { say(e.message, 1); } }; return r; }); open(el('h2', '', 'Which game did you mean?'), ...k); } catch (e) { open(el('div', 'err', e.message)); } }),
+    btn(g.bought ? 'Put back on the wishlist' : 'I bought this game', '', () => { close(); setBought(g, !g.bought); }),
     btn('Remove', 'bad', () => { close(); data.games = data.games.filter(x => x !== g && x.id !== g.id); keep(); draw(); call('remove', g.id).catch(e => say(e.message, 1)); }), T);
 }
 function setup() {
