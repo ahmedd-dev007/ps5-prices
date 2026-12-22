@@ -53,3 +53,6 @@ header h1{filter:blur(calc(var(--s,0)*12px));opacity:calc(1 - var(--s,0));transf
 .owned .in{width:100%;padding:16px 18px;display:flex;flex-direction:column}.owned .tag{margin-bottom:auto}.owned .name{font-size:18px;font-weight:700}.owned .s{margin-top:5px}
 .tag{width:34px;height:34px;border-radius:50%;background:var(--go);color:#0b2015;display:grid;place-items:center;margin-bottom:10px;box-shadow:0 0 14px rgba(125,240,168,.45)}.tag svg{width:21px;fill:none;stroke:currentColor;stroke-width:3.200;stroke-linecap:round;stroke-linejoin:round}
 .owned .name,.owned .s{text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.dl .top .big{flex:none;font-size:24px}.dl .top>.big{flex:0 0 auto;min-width:auto}.dl .s{margin-top:2px;font-variant-numeric:tabular-nums}.dl.fin .big{color:var(--go)}
+.bar{height:6px;border-radius:99px;background:rgba(255,255,255,.16);margin-top:13px;overflow:hidden}.bar i{display:block;height:100%;width:0;border-radius:inherit;background:#fff;transition:width .8s ease}.fin .bar i{background:var(--go)}
+.bar.run i{width:35%;animation:run 1.8s ease-in-out infinite alternate}@keyframes run{to{transform:translateX(186%)}}@media(prefers-reduced-motion:reduce){.bar.run i{animation:none;width:100%;opacity:.35}}

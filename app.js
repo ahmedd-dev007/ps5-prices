@@ -72,6 +72,57 @@ async function loadHours() { // fills in games that have none yet, one at a time
   hoursBusy = false;
 }
 
+// ---------- Downloads ----------
+// Your Mac reads the router and sends the progress through your Google script. This only shows it.
+let dls = store.get('dls') || { items: [], mac: 0, note: '' }, dlAt = 0, dlBusy = 0;
+const GB = 1073741824, dlOf = id => dls.items.find(d => d.id === String(id)), dlLive = () => dls.items.some(d => d.st !== 'done');
+const gbText = b => { const g = b / GB; return g >= 10 ? Math.round(g) + ' GB' : g >= .95 ? g.toFixed(1) + ' GB' : Math.round(g * 1024) + ' MB'; };
+const dlPart = d => d.st === 'done' ? 1 : d.gb && !d.late && d.st !== 'wait' ? Math.min(.99, d.got / (d.gb * GB)) : null;
+const dlBig = d => { const p = dlPart(d); return d.st === 'done' ? 'Done' : p !== null ? Math.floor(p * 100) + '%' : d.st === 'wait' ? '' : gbText(d.got); };
+function dlLeft(s) { const m = Math.max(1, Math.ceil(s / 60)); if (m < 60) return m + ' min left'; const h = Math.floor(m / 60), r = Math.floor(m % 60 / 5) * 5; return h >= 10 || !r ? h + ' h left' : `${h} h ${r} min left`; }
+function dlLine(d) {
+  const size = d.gb * GB, of = d.gb ? `${gbText(Math.min(d.got, size))} of ${gbText(size)}` : '', speed = d.bps ? (d.bps / 1048576).toFixed(1) + ' MB/s' : 'slowing down';
+  if (d.st === 'wait') return 'Waiting for the PS5 to start' + (d.gb ? ', ' + gbText(size) : '');
+  if (d.st === 'done') return 'Download finished';
+  if (d.st === 'pause') return dlPart(d) !== null ? `Stopped at ${of}. Paused, or already finished.` : 'Stopped. Paused, or already finished.';
+  if (d.late) return 'Counted since your Mac woke up, ' + speed;
+  if (!d.gb) return 'Size not listed, ' + speed;
+  if (d.got >= size * .99) return 'Almost done, ' + of;
+  return [of, speed].concat(d.bps > 50000 ? dlLeft((size - d.got) / d.bps) : []).map(x => x.replace(/ /g, '\u00a0')).join(', ');
+}
+function dlNote() {
+  if (!dlLive()) return ''; const now = Date.now();
+  if (!dls.mac) return 'Set up downloads in PS5 Prices on your Mac to see the progress.';
+  if (now - dls.mac > 300000) { const t = new Date(dls.mac); return `Your Mac is asleep or offline, so this stopped updating ${now - dls.mac < 72e6 ? 'at ' + t.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : 'on ' + day(t)}. It catches up when the Mac wakes.`; }
+  return { router: "Your Mac can't reach the router right now.", password: 'The router refused the sign-in. Check it in PS5 Prices on your Mac.' }[dls.note] || '';
+}
+function drawDl() {
+  const b = $('dl'); b.textContent = ''; const t = dlNote();
+  for (const d of [...dls.items].sort((a, c) => (a.st === 'done') - (c.st === 'done') || a.at - c.at)) {
+    const c = el('div', 'card dl' + (d.st === 'done' ? ' fin' : '')), n = el('div', 'in'), top = el('div', 'top'), h = el('div'), im = el('img'), g = data.games.find(x => String(x.id) === d.id), col = g && g.tint || infos[d.id] && infos[d.id].tint, p = dlPart(d);
+    if (col) { const a = el('div', 'art'), v = el('div', 'veil'), k = shade(col); c.style.background = `rgb(${k})`; if (d.img.startsWith(IMG)) a.style.backgroundImage = `url("${encodeURI(d.img)}?w=180")`; v.style.background = `rgba(${k},.6)`; c.append(a, v); }
+    im.alt = ''; if (d.img.startsWith(IMG)) im.src = d.img + '?w=180'; h.append(el('div', 'name', d.name), el('div', 's', dlLine(d))); top.append(im, h); const big = dlBig(d); if (big) top.append(el('div', 'big', big));
+    const bar = el('div', 'bar' + (p === null && d.st !== 'wait' ? ' run' : '')), f = el('i'); if (p !== null) f.style.width = p * 100 + '%'; bar.append(f); if (p !== null) { bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-valuenow', Math.floor(p * 100)); bar.setAttribute('aria-label', d.name); }
+    n.append(top, bar); c.append(n); c.onclick = () => dlSheet(d.id); b.append(c);
+  }
+  if (t) { const x = el('div', 'note ask'); x.append(el('div', '', t)); if (!dls.mac) { const k = el('button', 'on', 'Copy link'); k.onclick = () => macLink(k); x.append(k); } b.append(x); }
+}
+async function dlCall(arg) {
+  dlBusy++; try { const r = JSON.parse(await call('dl', arg || {})); if (dlBusy === 1) { dls = { items: r.items, mac: r.mac, note: r.note || '' }; store.set('dls', dls); dlAt = Date.now(); drawDl(); } } finally { dlBusy--; }
+}
+const dlDo = (arg, text) => { if (text) say(text); return dlCall(arg).catch(e => { say(e.message, 1); drawDl(); }); };
+function follow(id, name, img, gb) { dlDo({ add: [{ id: String(id), name: name.slice(0, 200), img, gb: gb || 0 }] }, `${name} will show its progress once the PS5 starts downloading.`); }
+async function macLink(b) { try { await navigator.clipboard.writeText(location.origin + location.pathname + `#s=${link.s}&k=${link.k}`); b.textContent = 'Copied'; } catch { b.textContent = 'Not copied'; } }
+function dlSheet(id) {
+  const d = dlOf(id); if (!d) return; const go = (arg, t) => () => { close(); dlDo(arg, t); }, B = [];
+  if (d.st !== 'done') B.push(btn(d.gb ? `Change the size (${d.gb} GB)` : 'Enter the size', '', () => {
+    const i = el('input', 'find'); i.type = 'text'; i.inputMode = 'decimal'; i.placeholder = 'Size in GB'; i.value = d.gb || ''; i.setAttribute('aria-label', 'Size in GB'); const m = el('div', 'err');
+    open(el('h2', '', d.name), el('div', 'dim', 'Use the size your PS5 shows under Downloads.'), i, m, btn('Save', 'go', () => { const v = parseFloat(i.value.replace(',', '.')); if (!(v > 0 && v <= 2000)) { m.textContent = 'Type a number, like 65.4'; return; } close(); dlDo({ size: [{ id, gb: v }] }); })); i.focus();
+  }), btn('It has finished', '', go({ fin: [id] })), btn('Start counting again', '', go({ add: [{ id, name: d.name, img: d.img, gb: d.gb }] })));
+  open(el('h2', '', d.name), el('div', 'dim', dlLine(d)), ...B, btn(d.st === 'done' ? 'Remove from downloads' : 'Stop following', 'bad', go({ drop: [id] })));
+}
+setInterval(() => { if (link && !document.hidden && dlLive() && Date.now() - dlAt > 19000) dlCall().catch(() => drawDl()); }, 5000);
+
 // ---------- My Games ----------
 let loaded = false, data = store.get('data') || { games: [], stores: {}, must: 'fr-FR' };
 const keep = () => store.set('data', data);
@@ -103,7 +154,7 @@ function draw() {
     n.append(more); c.append(n); c.onclick = () => details(g); L.append(c);
   }
   if (mine.length) { const w = el('div', 'mine'); for (const g of mine) w.append(ownedCard(g)); L.append(w); }
-  const f = el('div', 'foot', 'Tap a game for every region. Hours from HowLongToBeat, through Deku Deals. '), x = el('button', '', 'Send a test alert'); x.onclick = () => call('test').then(m => say(`Test alert sent to ${m}.`)).catch(e => say(e.message, 1)); f.append(x); L.append(f);
+  const f = el('div', 'foot', 'Tap a game for every region. Hours from HowLongToBeat, through Deku Deals. '), x = el('button', '', 'Send a test alert'); x.onclick = () => call('test').then(m => say(`Test alert sent to ${m}.`)).catch(e => say(e.message, 1)); f.append(x); if (link) { const k = el('button', '', 'Copy link for your Mac'); k.onclick = () => macLink(k); f.append(k); } L.append(f);
 }
 function ownedCard(g) { // a banner with the real artwork, so it never looks like a wishlist card
   const c = el('div', 'card owned'), art = el('div', 'hero'), n = el('div', 'in'), tag = el('div', 'tag'), ho = hoursText(g.hours);
@@ -114,13 +165,13 @@ function ownedCard(g) { // a banner with the real artwork, so it never looks lik
   c.append(art, el('div', 'veil'), n); c.onclick = () => details(g); return c;
 }
 function setBought(g, on) {
-  const was = g.bought; g.bought = on ? Date.now() : 0; keep(); draw(); say(on ? `${g.name} is now at the bottom, with the games you own.` : `${g.name} is back on your wishlist.`);
+  const was = g.bought; g.bought = on ? Date.now() : 0; keep(); draw(); if (on && !was) follow(g.id, g.name, g.img, 0); else { say(`${g.name} is back on your wishlist.`); if (dlOf(g.id)) dlCall({ drop: [String(g.id)] }).catch(() => {}); }
   call('bought', g.id, on).then(r => { const wide = JSON.parse(r).wide; if (wide !== undefined && wide !== g.wide) { g.wide = wide; keep(); draw(); } }).catch(x => { g.bought = was; keep(); draw(); say(x.message, 1); });
 }
 async function load() {
   if (!link) return setup();
   if (!data.games.length) say('Loading your games...');
-  try { data = JSON.parse(await call('list')); loaded = true; keep(); say(''); draw(); loadHours(); for (const g of data.games.filter(g => g.bought && g.wide === undefined)) call('bought', g.id, true).then(r => { const w = JSON.parse(r).wide; const n = data.games.find(x => x.id === g.id); if (n && w !== undefined) { n.wide = w; keep(); draw(); } }).catch(() => {}); } catch (e) { say(e.message, 1); }
+  try { data = JSON.parse(await call('list')); loaded = true; keep(); say(''); draw(); loadHours(); for (const g of data.games.filter(g => g.bought && g.wide === undefined)) call('bought', g.id, true).then(r => { const w = JSON.parse(r).wide; const n = data.games.find(x => x.id === g.id); if (n && w !== undefined) { n.wide = w; keep(); draw(); } }).catch(() => {}); drawDl(); } catch (e) { say(e.message, 1); }
 }
 function put(g, old) {
   const i = data.games.findIndex(x => x.id === (old || g.id)); data.games = data.games.filter((x, k) => k === i || x.id !== g.id);
@@ -154,7 +205,7 @@ function details(g) {
 }
 function setup() {
   const i = el('input', 'find'); i.placeholder = 'Paste your private link'; i.setAttribute('aria-label', 'Private link'); const m = el('div', 'err');
-  open(el('h2', '', 'Connect your tracker'), el('div', 'dim', 'Paste the private link you were given. It is saved only on this phone.'), i, m, btn('Connect', 'go', () => { const l = readLink(i.value); if (!l) { m.textContent = 'That link is not complete. Copy all of it and try again.'; return; } link = l; store.set('link', l); close(); load(); pushCard(); pushCheck(); }));
+  open(el('h2', '', 'Connect your tracker'), el('div', 'dim', 'Paste the private link you were given. It is saved only on this phone.'), i, m, btn('Connect', 'go', () => { const l = readLink(i.value); if (!l) { m.textContent = 'That link is not complete. Copy all of it and try again.'; return; } link = l; store.set('link', l); close(); load(); pushCard(); pushCheck(); dlCall().catch(() => {}); }));
 }
 
 // ---------- Notifications ----------
@@ -222,7 +273,7 @@ function aboutCard(g, i, err) { // same card as My Games
   c.append(n); return c;
 }
 async function about(g) {
-  const show = (i, err) => open(aboutCard(g, i, err), ...(err ? [btn('Try again', '', () => about(g))] : []));
+  const show = (i, err) => { const id = String(g[0]), d = dlOf(id); open(aboutCard(g, i, err), ...(err ? [btn('Try again', '', () => about(g))] : []), d ? btn(d.st === 'done' ? 'Download finished' : 'Following this download' + (dlBig(d) ? ': ' + dlBig(d) : ''), '', () => dlSheet(id)) : btn("I'm downloading this", 'go', () => { close(); tab(0); $('games').scrollTop = 0; follow(id, g[1], IMG + g[2], i && i.gb); })); };
   $('find').blur(); showing = g[0]; const old = infos[g[0]];
   if (old && Date.now() - old.at < 2592e6) return show(old);
   show(null);
@@ -267,5 +318,5 @@ $('tab1').onclick = () => $('psplus').hidden ? tab(1) : $('psplus').scrollTo({ t
 }
 for (const v of document.querySelectorAll('.view')) v.addEventListener('scroll', () => { const s = Math.min(1, Math.max(0, v.scrollTop / 64)); v.style.setProperty('--s', s.toFixed(3)); v.classList.toggle('gone', s === 1); }, { passive: true }); // the title and + blur away while scrolling
 $('plus').onclick = () => link ? addSheet() : setup();
-let last = Date.now(); document.addEventListener('visibilitychange', () => { if (!document.hidden && link && Date.now() - last > 600000) { last = Date.now(); load(); } });
-draw(); drawPlus(); pushCard(); load().then(openGame); if (link) pushCheck();
+let last = Date.now(); document.addEventListener('visibilitychange', () => { if (document.hidden || !link) return; dlCall().catch(() => drawDl()); if (Date.now() - last > 600000) { last = Date.now(); load(); } });
+draw(); drawDl(); drawPlus(); pushCard(); if (link) dlCall().catch(() => {}); load().then(openGame); if (link) pushCheck();
