@@ -1,0 +1,148 @@
+'use strict';
+// This page holds no key and no data. The private link is given once and stays on the phone.
+const $ = i => document.getElementById(i), IMG = 'https://image.api.playstation.com/';
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+
+// ---------- Connection ----------
+function readLink(text) {
+  const m = String(text).match(/#s=([\w-]{20,120})&k=([\w-]{40,80})/);
+  return m ? { s: m[1], k: m[2] } : null;
+}
+let link = readLink(location.hash) || store.get('link');
+if (link) store.set('link', link);
+async function call(fn, ...args) {
+  // text/plain keeps this a simple request, which is the only kind Google Apps Script answers from another site
+  let r;
+  try { r = await fetch(`https://script.google.com/macros/s/${link.s}/exec`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ k: link.k, fn, args }), credentials: 'omit' }); }
+  catch { throw new Error('No connection. Check your internet and try again.'); }
+  let j; try { j = await r.json(); } catch { throw new Error('Google did not answer. Try again in a minute.'); }
+  if (j.err) throw new Error(j.err);
+  return j.ok;
+}
+
+// ---------- Text ----------
+const usd = r => r.u ? '$' + r.u.toFixed(2) : 'Free';
+const day = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const plusText = p => ({ month: 'Free this month with PS Plus', extra: 'Included in PS Plus Extra', premium: 'Included in PS Plus Premium', ea: 'Included in EA Play' }[p.k] || '');
+function lowText(g, m) {
+  const l = g.low; if (!l || !m || !m.u) return null;
+  const n = +m.t.replace(/[^\d,]/g, '').replace(',', '.'), was = m.o ? n / (1 - m.o / 100) : n;
+  if (l.p >= was * .98) return null;
+  if (n <= l.p + .01) return ['Lowest price ever in France right now', true];
+  return [`Lowest ever in France: €${l.p.toFixed(2).replace('.', ',')} on ${new Date(l.d + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`, false];
+}
+function shade(c) { // same hue as the cover, dark enough for white text
+  const hi = Math.max(...c, .001), s = (hi - Math.min(...c)) / hi, goal = s < .08 ? s : Math.min(.72, Math.max(.45, s)), v = .46 - .16 * (.3 * c[0] + .59 * c[1] + .11 * c[2]) / hi;
+  return c.map(x => Math.round(255 * (s < .001 ? .24 : v * (1 - (1 - x / hi) / s * goal)))).join(',');
+}
+function mainColor(px) {
+  const S = Array.from({ length: 24 }, () => [0, 0, 0, 0]); let n = 0, L = 0;
+  for (let i = 0; i < px.length; i += 4) {
+    const r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255, hi = Math.max(r, g, b), d = hi - Math.min(r, g, b); n++; L += hi;
+    if (hi < .15 || d / Math.max(hi, .001) < .25) continue;
+    let h = hi === r ? (g - b) / d : hi === g ? (b - r) / d + 2 : (r - g) / d + 4; if (h < 0) h += 6;
+    const t = S[Math.floor(h * 4) % 24]; t[0] += r * d; t[1] += g * d; t[2] += b * d; t[3] += d;
+  }
+  let top = -1, at = 0; for (let i = 0; i < 24; i++) { const v = S[i][3] + .5 * (S[(i + 1) % 24][3] + S[(i + 23) % 24][3]); if (v > top) { top = v; at = i; } }
+  const s = S[at]; if (s[3] < n * .012) { const q = Math.min(.5, L / n); return [q, q, q]; }
+  return [s[0] / s[3], s[1] / s[3], s[2] / s[3]];
+}
+const asked = {};
+function tint(g) {
+  if (g.tint || asked[g.id]) return; asked[g.id] = 1;
+  call('cover', g.id).then(u => {
+    if (!/^data:image\/(jpeg|png|webp);base64,/.test(u)) return;
+    const im = new Image(); im.onload = () => {
+      const c = document.createElement('canvas'); c.width = c.height = 48; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 48, 48);
+      g.tint = mainColor(x.getImageData(0, 0, 48, 48).data); keep(); draw(); call('tint', g.id, g.tint).catch(() => {});
+    }; im.src = u;
+  }).catch(() => {});
+}
+
+// ---------- My Games ----------
+let data = store.get('data') || { games: [], stores: {}, must: 'fr-FR' };
+const keep = () => store.set('data', data);
+const say = (t, bad) => { $('note').textContent = ''; if (t) $('note').append(el('div', 'note' + (bad ? ' err' : ''), t)); };
+function price(lab, r, main, sub) {
+  const d = el('div'); d.append(el('div', 's', lab)); if (!r) { d.append(el('div', 's', 'Not sold there')); return d; }
+  d.append(el('div', 'big', main), el('div', 's', sub), r.o ? el('div', 'off', `-${r.o}%${r.e ? ', until ' + day(r.e) : ''}`) : el('div', 's', 'No discount')); return d;
+}
+function draw() {
+  const L = $('list'); L.textContent = '';
+  if (!data.games.length) { L.append(el('div', 'empty', link ? 'No games yet. Tap + to add one.' : '')); return; }
+  for (const g of data.games) {
+    const d = g.data, b = d.rows[0], m = d.rows.find(r => r.c === data.must), c = el('div', 'card'), n = el('div', 'in'), t = el('div', 'top'), h = el('div');
+    if (g.tint) { const a = el('div', 'art'), v = el('div', 'veil'), k = shade(g.tint); c.style.background = `rgb(${k})`; if (g.img.startsWith(IMG)) a.style.backgroundImage = `url("${encodeURI(g.img)}?w=180")`; v.style.background = `rgba(${k},.6)`; c.append(a, v); } else tint(g);
+    const im = el('img'); im.alt = ''; im.src = g.img + '?w=180'; h.append(el('div', 'name', g.name)); if (d.plus) h.append(el('div', 'pl', plusText(d.plus))); if (!d.ps5) h.append(el('div', 's', 'PS4 game, plays on PS5'));
+    const bell = el('button', 'bell'); bell.setAttribute('aria-label', 'Alerts for ' + g.name); bell.setAttribute('aria-pressed', !!g.alert);
+    bell.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3.500h16L18 13V9a6 6 0 0 0-6-6zM9.500 19a2.600 2.600 0 0 0 5 0z"/></svg>';
+    bell.onclick = e => { e.stopPropagation(); g.alert = !g.alert; keep(); draw(); say(g.alert ? `You'll get an email when ${g.name} drops.` : ''); call('alert', g.id, g.alert).catch(x => { g.alert = !g.alert; keep(); draw(); say(x.message, 1); }); };
+    t.append(im, h, bell); const p = el('div', 'pr'); p.append(price(data.stores[b.c], b, usd(b), b.t), price(data.stores[data.must], m, m && m.t, m && m.u ? 'about ' + usd(m) : '')); n.append(t, p);
+    const lw = lowText(g, m); if (lw) n.append(el('div', 'low' + (lw[1] ? ' now' : ''), lw[0]));
+    const seen = new Set(); for (const a of [d.alt, d.altFr]) if (a && !seen.has(a.c + a.n)) { seen.add(a.c + a.n); n.append(el('div', 'alt', `${a.n} costs less: ${a.t} in ${data.stores[a.c]} (about ${usd(a)})`)); }
+    c.append(n); c.onclick = () => details(g); L.append(c);
+  }
+  const f = el('div', 'foot', 'Tap a game for every region. '), x = el('button', '', 'Send a test alert'); x.onclick = () => call('test').then(() => say('Test alert sent to your Gmail.')).catch(e => say(e.message, 1)); f.append(x); L.append(f);
+}
+async function load() {
+  if (!link) return setup();
+  if (!data.games.length) say('Loading your games...');
+  try { data = JSON.parse(await call('list')); keep(); say(''); draw(); } catch (e) { say(e.message, 1); }
+}
+function put(g, old) {
+  const i = data.games.findIndex(x => x.id === (old || g.id)); data.games = data.games.filter((x, k) => k === i || x.id !== g.id);
+  if (i < 0) data.games.unshift(g); else data.games = data.games.map(x => x.id === (old || g.id) ? g : x); keep(); draw();
+}
+async function add(text) {
+  const bad = [];
+  for (const q of text.split(/[,\n]/).map(s => s.trim()).filter(Boolean)) { say(`Checking every region for ${q}...`); try { put(JSON.parse(await call('add', q, null))); } catch (e) { bad.push(e.message); } }
+  say(bad.join(' '), 1);
+}
+
+// ---------- Sheets ----------
+function open(...kids) { const b = $('sheetBody'); b.textContent = ''; b.append(...kids); $('shade').hidden = $('sheet').hidden = false; $('sheet').scrollTop = 0; }
+function close() { $('shade').hidden = $('sheet').hidden = true; }
+$('shade').onclick = close;
+{ let y = 0, s = 0; const S = $('sheet'); S.addEventListener('touchstart', e => { y = e.touches[0].clientY; s = S.scrollTop; }, { passive: true }); S.addEventListener('touchend', e => { if (s <= 0 && e.changedTouches[0].clientY - y > 90) close(); }, { passive: true }); }
+function btn(x, c, fn) { const b = el('button', 'btn ' + c, x); b.onclick = fn; return b; }
+function addSheet() {
+  const i = el('input', 'find'); i.placeholder = 'gow, elden ring, fc 26'; i.setAttribute('aria-label', 'Game names'); i.enterKeyHint = 'done'; i.autocomplete = 'off';
+  const go = () => { const v = i.value; if (!v.trim()) return; i.blur(); close(); $('games').scrollTop = 0; add(v); }; i.onkeydown = e => { if (e.key === 'Enter') go(); };
+  open(el('h2', '', 'Add games'), el('div', 'dim', 'One game, or several with commas.'), i, btn('Add', 'go', go)); i.focus();
+}
+function details(g) {
+  const T = el('table'); for (const r of g.data.rows) { const R = el('tr'); R.append(el('td', '', data.stores[r.c]), el('td', '', r.t), el('td', '', usd(r)), el('td', 'off', r.o ? `-${r.o}%` : '')); T.append(R); }
+  const b = g.data.rows[0];
+  open(el('h2', '', g.name),
+    btn(`Open the ${data.stores[b.c]} store`, 'go', () => window.open(`https://store.playstation.com/${b.c.toLowerCase()}/concept/${encodeURIComponent(g.id)}`, '_blank', 'noopener')),
+    btn('Not this game?', '', async () => { open(el('h2', '', 'Which game did you mean?'), el('div', 'dim', 'Looking...')); try { const o = JSON.parse(await call('search', g.q)), k = o.map(m => { const r = el('button', 'row', m.name + (m.ps5 ? '' : ' (PS4)')); r.onclick = async () => { close(); say(`Checking every region for ${m.name}...`); try { const n = JSON.parse(await call('add', g.q, m)); if (n.id !== g.id) call('remove', g.id).catch(() => {}); put(n, g.id); say(''); } catch (e) { say(e.message, 1); } }; return r; }); open(el('h2', '', 'Which game did you mean?'), ...k); } catch (e) { open(el('div', 'err', e.message)); } }),
+    btn('Remove', 'bad', () => { close(); data.games = data.games.filter(x => x !== g && x.id !== g.id); keep(); draw(); call('remove', g.id).catch(e => say(e.message, 1)); }), T);
+}
+function setup() {
+  const i = el('input', 'find'); i.placeholder = 'Paste your private link'; i.setAttribute('aria-label', 'Private link'); const m = el('div', 'err');
+  open(el('h2', '', 'Connect your tracker'), el('div', 'dim', 'Paste the private link you were given. It is saved only on this phone.'), i, m, btn('Connect', 'go', () => { const l = readLink(i.value); if (!l) { m.textContent = 'That link is not complete. Copy all of it and try again.'; return; } link = l; store.set('link', l); close(); load(); }));
+}
+
+// ---------- PS Plus ----------
+let plus = store.get('plus'), plusBusy = false;
+function tiles(L) { const d = el('div', 'tiles'); for (const g of L) { const a = el('button', 'tile'), im = el('img'); im.loading = 'lazy'; im.alt = ''; im.src = IMG + g[2] + '?w=260'; a.append(im, el('span', '', g[1])); a.onclick = () => window.open('https://store.playstation.com/uk-ua/concept/' + encodeURIComponent(g[0]), '_blank', 'noopener'); d.append(a); } return d; }
+function drawPlus() {
+  const v = $('plusBody'); v.textContent = ''; if (!plus) return; v.append(el('h2', '', 'This month')); if (plus.month[0] && plus.month[0][3]) v.append(el('div', 'gold', 'Claim before ' + day(plus.month[0][3])));
+  v.append(tiles(plus.month)); const h = el('h2', '', 'Extra '), c = el('small', '', plus.extra.length + ' games'); h.style.marginTop = '22px'; h.append(c);
+  const i = el('input', 'find'), t = tiles(plus.extra); i.placeholder = 'Find a game'; i.setAttribute('aria-label', 'Find a game'); i.type = 'search'; i.enterKeyHint = 'search'; i.onkeydown = e => { if (e.key === 'Enter') i.blur(); };
+  i.oninput = () => { let n = 0; const q = i.value.trim().toLowerCase(); plus.extra.forEach((g, k) => { const on = g[1].toLowerCase().includes(q); t.children[k].hidden = !on; n += on; }); c.textContent = n + ' games'; };
+  v.append(h, i, t, el('div', 'foot', `Checked game by game in the Ukrainian store on ${day(plus.at)}.`));
+}
+async function loadPlus() {
+  if (plusBusy || !link || (plus && Date.now() - plus.at < 43200000)) return; plusBusy = true;
+  if (!plus) $('plusBody').append(el('div', 'note', 'Loading PS Plus in Ukraine...'));
+  try { plus = JSON.parse(await call('plus')); store.set('plus', plus); drawPlus(); } catch (e) { if (!plus) { $('plusBody').textContent = ''; $('plusBody').append(el('div', 'note err', e.message)); } }
+  plusBusy = false;
+}
+function tab(n) { $('games').hidden = n !== 0; $('psplus').hidden = n !== 1; $('tab0').classList.toggle('sel', n === 0); $('tab1').classList.toggle('sel', n === 1); if (n) loadPlus(); }
+$('tab0').onclick = () => $('games').hidden ? tab(0) : $('games').scrollTo({ top: 0, behavior: 'smooth' });
+$('tab1').onclick = () => $('psplus').hidden ? tab(1) : $('psplus').scrollTo({ top: 0, behavior: 'smooth' });
+$('plus').onclick = () => link ? addSheet() : setup();
+let last = Date.now(); document.addEventListener('visibilitychange', () => { if (!document.hidden && link && Date.now() - last > 600000) { last = Date.now(); load(); } });
+draw(); drawPlus(); load();
