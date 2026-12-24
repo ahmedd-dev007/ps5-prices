@@ -75,7 +75,7 @@ async function loadHours() { // fills in games that have none yet, one at a time
 // ---------- Play time and trophies ----------
 // Your Google script reads these through a spare PlayStation account. This phone only gets the numbers.
 const playOf = id => data.play && data.play.on && data.play.g[id];
-const playTime = s => { const m = Math.floor(s / 60), h = Math.floor(m / 60); return h ? `${h}h ${m % 60}m` : m + 'm'; };
+const playTime = s => { const m = Math.floor(s / 60), h = Math.floor(m / 60); return h ? h + 'h' + (m % 60 ? ` ${m % 60}m` : '') : m + 'm'; };
 function playText(g) { const p = playOf(g.id); return p ? playTime(p.s) + ' played' + (p.t ? `, ${p.t[0]}/${p.t[1]} trophies` : '') : ''; }
 const playBad = () => ({ signin: 'Play time has stopped. Connect the spare account again.', privacy: 'The spare account can no longer see your games. Check who can see your gaming history.' }[data.play && data.play.err] || '');
 function gotPlay(r) { data.play = JSON.parse(r); keep(); draw(); }
@@ -83,7 +83,7 @@ function playSheet() {
   const i = el('input', 'find'), m = el('div', 'err'), go = btn('Connect', 'go', async () => {
     if (!/[A-Za-z0-9]{64}/.test(i.value)) { m.textContent = 'That is not the whole code. It is 64 letters and numbers.'; return; }
     go.disabled = true; go.textContent = 'Connecting...'; m.textContent = '';
-    try { gotPlay(await call('play', { code: i.value })); i.value = ''; close(); say('Connected. Play time and trophies now update by themselves.'); } catch (e) { m.textContent = e.message; go.disabled = false; go.textContent = 'Connect'; }
+    try { gotPlay(await call('play', { code: i.value })); i.value = ''; close(); say('Connected. Play time and trophies now update by themselves.'); loadLib(true); } catch (e) { m.textContent = e.message; go.disabled = false; go.textContent = 'Connect'; }
   });
   i.type = 'password'; i.autocomplete = 'off'; i.placeholder = 'Paste the code'; i.setAttribute('aria-label', 'Code from the spare account');
   open(el('h2', '', 'Connect play time'), el('div', 'dim', 'Use your spare PlayStation account, never your main one. In a browser where the spare account is signed in, open the code page, copy the code after npsso and paste it here. The code itself is not saved.'), i, m, go, btn('Copy the address of the code page', '', async e => { try { await navigator.clipboard.writeText('https://ca.account.sony.com/api/v1/ssocookie'); e.target.textContent = 'Copied'; } catch { e.target.textContent = 'Not copied'; } }));
@@ -91,6 +91,42 @@ function playSheet() {
 function playCard() { // shown only while something needs doing
   if (!data.play || (data.play.on && !playBad())) return null;
   const c = el('div', 'note ask'), k = el('button', 'on', 'Connect'); k.onclick = playSheet; c.append(el('div', '', playBad() || 'Show your real play time and trophies on the games you own.'), k); return c;
+}
+
+// ---------- My games: everything you have played ----------
+let lib = store.get('lib') || { on: false, list: [] }, libBusy = false, libAt = 0, libErr = '', libSort = store.get('libSort') || 'new';
+const CUP = '<svg viewBox="0 0 24 24"><path d="M7 3h10v2h4v3a5 5 0 0 1-4.600 5A5.500 5.500 0 0 1 13 15.900V18h3.500v3h-9v-3H11v-2.100A5.500 5.500 0 0 1 7.600 13 5 5 0 0 1 3 8V5h4zM5 7v1a3 3 0 0 0 2 2.800V7zm14 0h-2v3.800A3 3 0 0 0 19 8z"/></svg>';
+function ago(t) { const d = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d < 7 ? d + ' days ago' : new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); }
+function drawPlayed() {
+  const b = $('playedBody'), top = $('played').scrollTop; b.textContent = '';
+  if (libErr) b.append(el('div', 'note err', libErr));
+  if (!lib.on) { if (libBusy || !link) return; const c = el('div', 'note ask'), k = el('button', 'on', 'Connect'); k.onclick = playSheet; c.append(el('div', '', 'See every game you have played, with its play time and trophies. You connect once, not for each game.'), k); b.append(c); return; }
+  const bad = { signin: 'Play time has stopped. Connect the spare account again.', privacy: 'The spare account can no longer see your games. Check who can see your gaming history.' }[lib.err];
+  if (bad) { const c = el('div', 'note ask'), k = el('button', 'on', 'Connect'); k.onclick = playSheet; c.append(el('div', '', bad), k); b.append(c); }
+  if (!lib.list.length) { b.append(el('div', 'empty', libBusy ? 'Loading your games...' : 'No games yet. They appear within an hour.')); return; }
+  const c = el('div', 'card sum'), box = (n, t) => { const d = el('div'); d.append(el('div', 'big', n), el('div', 's', t)); c.append(d); }, L = lib.list, sum = f => L.reduce((n, g) => n + f(g), 0);
+  box(L.length, L.length === 1 ? 'game' : 'games'); box(Math.round(sum(g => g.s) / 3600).toLocaleString('en-GB'), 'hours'); box(sum(g => g.t ? g.t[0] : 0).toLocaleString('en-GB'), 'trophies'); b.append(c);
+  const S = el('div', 'sort'); for (const [k, t] of [['new', 'Recent'], ['most', 'Most played']]) { const x = el('button', '', t); x.setAttribute('aria-pressed', libSort === k); x.onclick = () => { libSort = k; store.set('libSort', k); drawPlayed(); }; S.append(x); } b.append(S);
+  for (const g of [...L].sort((x, y) => libSort === 'most' ? y.s - x.s : y.l - x.l)) {
+    const d = el('button', 'card g1'), n = el('div', 'in'), t = el('div', 'top'), h = el('div'), im = el('img'); im.alt = ''; im.loading = 'lazy'; im.onerror = () => im.removeAttribute('src'); if (g.i) im.src = IMG + g.i + '?w=180';
+    h.append(el('div', 'name', g.n), el('div', 's', `${playTime(g.s)}, ${ago(g.l)}`)); t.append(im, h);
+    if (g.t) { const q = el('div', 'cup' + (g.e && g.e[0] ? ' done' : '')); q.innerHTML = CUP; q.append(g.t.join('/')); q.setAttribute('aria-label', `${g.t[0]} of ${g.t[1]} trophies`); t.append(q); }
+    n.append(t); d.append(n); d.onclick = () => playedSheet(g); b.append(d);
+  }
+  b.append(el('div', 'foot', lib.at ? 'Updated ' + new Date(lib.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '')); $('played').scrollTop = top;
+}
+function playedSheet(g) {
+  const P = [], pic = g.w || g.i; if (pic) { const a = el('div', 'banner'); a.style.backgroundImage = `url("${encodeURI(IMG + pic)}?w=1080")`; P.push(a); }
+  const pr = el('div', 'pr'); pr.append(fact('Play time', playTime(g.s), ''), fact('Last played', ago(g.l).replace(/^./, x => x.toUpperCase()), ''));
+  P.push(el('h2', '', g.n), pr);
+  if (g.t && g.e) { const k = el('div', 'kinds'); ['Platinum', 'Gold', 'Silver', 'Bronze'].forEach((t, i) => { if (!g.d[i]) return; const d = el('div', 'k' + i); d.append(el('b', '', `${g.e[i]}/${g.d[i]}`), el('div', 's', t)); k.append(d); }); k.style.gridTemplateColumns = `repeat(${k.children.length},1fr)`; P.push(k, el('div', 'dim', `${g.t[0]} of ${g.t[1]} trophies`)); }
+  else P.push(el('div', 'dim', g.z ? 'No trophies found for this game.' : 'Trophies appear within an hour.'));
+  open(...P);
+}
+async function loadLib(now) {
+  if (!link || libBusy || (!now && Date.now() - libAt < 300000)) return; libBusy = true; drawPlayed();
+  try { lib = JSON.parse(await call('lib')); libErr = ''; libAt = Date.now(); store.set('lib', lib); } catch (e) { libErr = e.message; }
+  libBusy = false; drawPlayed();
 }
 
 // ---------- Downloads ----------
@@ -179,7 +215,7 @@ function draw() {
     n.append(more); c.append(n); c.onclick = () => details(g); L.append(c);
   }
   if (mine.length) { const w = el('div', 'mine'); for (const g of mine) w.append(ownedCard(g)); L.append(w); const pc = playCard(); if (pc) L.append(pc); }
-  const f = el('div', 'foot', 'Tap a game for every region. Hours from HowLongToBeat, through Deku Deals. '), x = el('button', '', 'Send a test alert'); x.onclick = () => call('test').then(m => say(`Test alert sent to ${m}.`)).catch(e => say(e.message, 1)); f.append(x); if (link) { const k = el('button', '', 'Copy link for your Mac'); k.onclick = () => macLink(k); f.append(k); } if (data.play && data.play.on) { const o = el('button', '', 'Stop reading play time'); o.onclick = () => call('play', { off: true }).then(r => { gotPlay(r); say('Play time is off and the sign-in was deleted.'); }).catch(e => say(e.message, 1)); f.append(o); } L.append(f);
+  const f = el('div', 'foot', 'Tap a game for every region. Hours from HowLongToBeat, through Deku Deals. '), x = el('button', '', 'Send a test alert'); x.onclick = () => call('test').then(m => say(`Test alert sent to ${m}.`)).catch(e => say(e.message, 1)); f.append(x); if (link) { const k = el('button', '', 'Copy link for your Mac'); k.onclick = () => macLink(k); f.append(k); } if (data.play && data.play.on) { const o = el('button', '', 'Stop reading play time'); o.onclick = () => call('play', { off: true }).then(r => { gotPlay(r); lib = { on: false, list: [] }; store.set('lib', lib); drawPlayed(); say('Play time is off and the sign-in was deleted.'); }).catch(e => say(e.message, 1)); f.append(o); } L.append(f);
 }
 function ownedCard(g) { // a banner with the real artwork, so it never looks like a wishlist card
   const c = el('div', 'card owned'), art = el('div', 'hero'), n = el('div', 'in'), tag = el('div', 'tag'), ho = playText(g) || hoursText(g.hours);
@@ -331,18 +367,18 @@ async function loadPlus() {
   plusBusy = false;
 }
 const NAV = document.querySelector('nav');
-function tab(n) { NAV.style.setProperty('--x', n); $('games').hidden = n !== 0; $('psplus').hidden = n !== 1; $('tab0').classList.toggle('sel', n === 0); $('tab1').classList.toggle('sel', n === 1); if (n) loadPlus(); }
-$('tab0').onclick = () => $('games').hidden ? tab(0) : $('games').scrollTo({ top: 0, behavior: 'smooth' });
-$('tab1').onclick = () => $('psplus').hidden ? tab(1) : $('psplus').scrollTo({ top: 0, behavior: 'smooth' });
+const VIEWS = ['games', 'played', 'psplus']; let at = 0;
+function tab(n) { at = n; NAV.style.setProperty('--x', n); VIEWS.forEach((v, i) => { $(v).hidden = i !== n; $('tab' + i).classList.toggle('sel', i === n); }); if (n === 1) loadLib(); if (n === 2) loadPlus(); }
+VIEWS.forEach((v, i) => { $('tab' + i).onclick = () => at !== i ? tab(i) : $(v).scrollTo({ top: 0, behavior: 'smooth' }); });
 { // hold the glass and slide it, like the system tab bar
-  let x0 = null, moved = false; const spot = e => { const r = NAV.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left - r.width / 4) / (r.width / 2))); };
+  let x0 = null, moved = false; const spot = e => { const r = NAV.getBoundingClientRect(); return Math.min(2, Math.max(0, (e.clientX - r.left - r.width / 6) / (r.width / 3))); };
   NAV.addEventListener('pointerdown', e => { x0 = e.clientX; moved = false; NAV.classList.add('hold'); });
   NAV.addEventListener('pointermove', e => { if (x0 === null) return; if (!moved && Math.abs(e.clientX - x0) > 8) { moved = true; NAV.classList.add('drag'); NAV.setPointerCapture(e.pointerId); } if (moved) NAV.style.setProperty('--x', spot(e)); });
-  const end = e => { if (x0 === null) return; x0 = null; NAV.classList.remove('hold', 'drag'); if (moved) tab(e.type === 'pointerup' ? Math.round(spot(e)) : $('games').hidden ? 1 : 0); };
+  const end = e => { if (x0 === null) return; x0 = null; NAV.classList.remove('hold', 'drag'); if (moved) tab(e.type === 'pointerup' ? Math.round(spot(e)) : at); };
   NAV.addEventListener('pointerup', end); NAV.addEventListener('pointercancel', end); NAV.addEventListener('pointerleave', e => { if (!moved) end(e); });
   NAV.addEventListener('click', e => { if (moved) { e.stopPropagation(); moved = false; } }, true);
 }
 for (const v of document.querySelectorAll('.view')) v.addEventListener('scroll', () => { const s = Math.min(1, Math.max(0, v.scrollTop / 64)); v.style.setProperty('--s', s.toFixed(3)); v.classList.toggle('gone', s === 1); }, { passive: true }); // the title and + blur away while scrolling
 $('plus').onclick = () => link ? addSheet() : setup();
 let last = Date.now(); document.addEventListener('visibilitychange', () => { if (document.hidden || !link) return; dlCall().catch(() => drawDl()); if (Date.now() - last > 600000) { last = Date.now(); load(); } });
-draw(); drawDl(); drawPlus(); pushCard(); if (link) dlCall().catch(() => {}); load().then(openGame); if (link) pushCheck();
+draw(); drawDl(); drawPlayed(); drawPlus(); pushCard(); if (link) dlCall().catch(() => {}); load().then(openGame); if (link) pushCheck();
