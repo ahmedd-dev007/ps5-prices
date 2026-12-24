@@ -72,6 +72,27 @@ async function loadHours() { // fills in games that have none yet, one at a time
   hoursBusy = false;
 }
 
+// ---------- Play time and trophies ----------
+// Your Google script reads these through a spare PlayStation account. This phone only gets the numbers.
+const playOf = id => data.play && data.play.on && data.play.g[id];
+const playTime = s => { const m = Math.floor(s / 60), h = Math.floor(m / 60); return h ? `${h}h ${m % 60}m` : m + 'm'; };
+function playText(g) { const p = playOf(g.id); return p ? playTime(p.s) + ' played' + (p.t ? `, ${p.t[0]}/${p.t[1]} trophies` : '') : ''; }
+const playBad = () => ({ signin: 'Play time has stopped. Connect the spare account again.', privacy: 'The spare account can no longer see your games. Check who can see your gaming history.' }[data.play && data.play.err] || '');
+function gotPlay(r) { data.play = JSON.parse(r); keep(); draw(); }
+function playSheet() {
+  const i = el('input', 'find'), m = el('div', 'err'), go = btn('Connect', 'go', async () => {
+    if (!/[A-Za-z0-9]{64}/.test(i.value)) { m.textContent = 'That is not the whole code. It is 64 letters and numbers.'; return; }
+    go.disabled = true; go.textContent = 'Connecting...'; m.textContent = '';
+    try { gotPlay(await call('play', { code: i.value })); i.value = ''; close(); say('Connected. Play time and trophies now update by themselves.'); } catch (e) { m.textContent = e.message; go.disabled = false; go.textContent = 'Connect'; }
+  });
+  i.type = 'password'; i.autocomplete = 'off'; i.placeholder = 'Paste the code'; i.setAttribute('aria-label', 'Code from the spare account');
+  open(el('h2', '', 'Connect play time'), el('div', 'dim', 'Use your spare PlayStation account, never your main one. In a browser where the spare account is signed in, open the code page, copy the code after npsso and paste it here. The code itself is not saved.'), i, m, go, btn('Copy the address of the code page', '', async e => { try { await navigator.clipboard.writeText('https://ca.account.sony.com/api/v1/ssocookie'); e.target.textContent = 'Copied'; } catch { e.target.textContent = 'Not copied'; } }));
+}
+function playCard() { // shown only while something needs doing
+  if (!data.play || (data.play.on && !playBad())) return null;
+  const c = el('div', 'note ask'), k = el('button', 'on', 'Connect'); k.onclick = playSheet; c.append(el('div', '', playBad() || 'Show your real play time and trophies on the games you own.'), k); return c;
+}
+
 // ---------- Downloads ----------
 // Your Mac reads the router and sends the progress through your Google script. This only shows it.
 let dls = store.get('dls') || { items: [], mac: 0, note: '' }, dlAt = 0, dlBusy = 0;
@@ -157,11 +178,11 @@ function draw() {
     const seen = new Set(); for (const a of [d.alt, d.altFr]) if (a && !seen.has(a.c + a.n)) { seen.add(a.c + a.n); n.append(el('div', 'alt', `${a.n} costs less: ${a.t} in ${data.stores[a.c]} (about ${usd(a)})`)); }
     n.append(more); c.append(n); c.onclick = () => details(g); L.append(c);
   }
-  if (mine.length) { const w = el('div', 'mine'); for (const g of mine) w.append(ownedCard(g)); L.append(w); }
-  const f = el('div', 'foot', 'Tap a game for every region. Hours from HowLongToBeat, through Deku Deals. '), x = el('button', '', 'Send a test alert'); x.onclick = () => call('test').then(m => say(`Test alert sent to ${m}.`)).catch(e => say(e.message, 1)); f.append(x); if (link) { const k = el('button', '', 'Copy link for your Mac'); k.onclick = () => macLink(k); f.append(k); } L.append(f);
+  if (mine.length) { const w = el('div', 'mine'); for (const g of mine) w.append(ownedCard(g)); L.append(w); const pc = playCard(); if (pc) L.append(pc); }
+  const f = el('div', 'foot', 'Tap a game for every region. Hours from HowLongToBeat, through Deku Deals. '), x = el('button', '', 'Send a test alert'); x.onclick = () => call('test').then(m => say(`Test alert sent to ${m}.`)).catch(e => say(e.message, 1)); f.append(x); if (link) { const k = el('button', '', 'Copy link for your Mac'); k.onclick = () => macLink(k); f.append(k); } if (data.play && data.play.on) { const o = el('button', '', 'Stop reading play time'); o.onclick = () => call('play', { off: true }).then(r => { gotPlay(r); say('Play time is off and the sign-in was deleted.'); }).catch(e => say(e.message, 1)); f.append(o); } L.append(f);
 }
 function ownedCard(g) { // a banner with the real artwork, so it never looks like a wishlist card
-  const c = el('div', 'card owned'), art = el('div', 'hero'), n = el('div', 'in'), tag = el('div', 'tag'), ho = hoursText(g.hours);
+  const c = el('div', 'card owned'), art = el('div', 'hero'), n = el('div', 'in'), tag = el('div', 'tag'), ho = playText(g) || hoursText(g.hours);
   if (g.tint) c.style.setProperty('--c', shade(g.tint)); else tint(g);
   const pic = g.wide || g.img; if (pic.startsWith(IMG)) art.style.backgroundImage = `url("${encodeURI(pic)}?w=1080")`;
   tag.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5.500 12.500l4.500 4.500 8.500-9.500"/></svg>'; tag.setAttribute('role', 'img'); tag.setAttribute('aria-label', 'Purchased');
@@ -175,7 +196,7 @@ function setBought(g, on) {
 async function load() {
   if (!link) return setup();
   if (!data.games.length) say('Loading your games...');
-  try { data = JSON.parse(await call('list')); loaded = true; keep(); say(''); draw(); loadHours(); for (const g of data.games.filter(g => g.bought && g.wide === undefined)) call('bought', g.id, true).then(r => { const w = JSON.parse(r).wide; const n = data.games.find(x => x.id === g.id); if (n && w !== undefined) { n.wide = w; keep(); draw(); } }).catch(() => {}); drawDl(); } catch (e) { say(e.message, 1); }
+  try { data = JSON.parse(await call('list')); loaded = true; keep(); say(''); draw(); loadHours(); if (data.play && data.play.on) call('play').then(gotPlay).catch(() => {}); for (const g of data.games.filter(g => g.bought && g.wide === undefined)) call('bought', g.id, true).then(r => { const w = JSON.parse(r).wide; const n = data.games.find(x => x.id === g.id); if (n && w !== undefined) { n.wide = w; keep(); draw(); } }).catch(() => {}); drawDl(); } catch (e) { say(e.message, 1); }
 }
 function put(g, old) {
   const i = data.games.findIndex(x => x.id === (old || g.id)); data.games = data.games.filter((x, k) => k === i || x.id !== g.id);
