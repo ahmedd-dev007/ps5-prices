@@ -167,3 +167,18 @@ h2{font-size:21px;font-weight:650;font-weight:600;letter-spacing:-.01em;padding:
 #tabs.scrub .blob{transition:none!important;background:rgba(255,255,255,.28);box-shadow:0 8px 26px rgba(0,0,0,.35),inset 0 1.5px 0 rgba(255,255,255,.72),inset 0 -1px 0 rgba(255,255,255,.22)}
 #tabs button{transition:opacity .18s ease,transform .22s cubic-bezier(.2,.9,.25,1)}
 #tabs.scrub button.hot{opacity:1;transform:scale(1.06)}
+/* Liquid Glass interactive thumb-scrubbing on Wishlist games bar (#pick) */
+#pick{position:relative;touch-action:none;will-change:transform;transition:transform .38s cubic-bezier(.2,.9,.25,1)}
+#pick.scrub{transition:none!important}
+#pick .pblob{position:absolute;z-index:0;top:6px;left:6px;width:64px;height:64px;border-radius:20px;pointer-events:none;background:rgba(255,255,255,.24);box-shadow:0 4px 16px rgba(0,0,0,.28),inset 0 1.2px 0 rgba(255,255,255,.62),inset 0 -1px 0 rgba(255,255,255,.18);transition:transform .46s cubic-bezier(.3,1.4,.5,1),background-color .2s,box-shadow .2s;will-change:transform}
+#pick.scrub .pblob{transition:none!important;background:rgba(255,255,255,.32);box-shadow:0 8px 26px rgba(0,0,0,.38),inset 0 1.5px 0 rgba(255,255,255,.78),inset 0 -1px 0 rgba(255,255,255,.24)}
+#pick button{position:relative;z-index:1;transition:opacity .18s ease,transform .22s cubic-bezier(.2,.9,.25,1)}
+#pick [aria-selected=true]{opacity:1;box-shadow:0 4px 14px rgba(0,0,0,.32)}
+#pick.scrub button.hot{opacity:1;transform:scale(1.07)}
+/* Light, fluid horizontal swiping in Library and PS Plus */
+.rail{-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;contain:layout style}
+.shelf{contain:layout style}
+.shelf .rail,#month{scroll-snap-type:none!important}
+#car,#dock{scroll-snap-type:x proximity!important;-webkit-overflow-scrolling:touch;contain:layout style}
+#car button,#dock button{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+#car img{box-shadow:0 14px 30px rgba(0,0,0,.44)}

@@ -64,7 +64,8 @@ const FX={};
 let curBg=null;
 function bgNode(src){const box=$('#bg');let el=[...box.children].find(i=>i._s===src);if(el)return el;const wSet=new Set(WISH.map(g=>g.art));if(box.children.length>=10){el=[...box.children].find(i=>i!==curBg&&!i.classList.contains('under')&&!wSet.has(i._s))||[...box.children].find(i=>i!==curBg&&!i.classList.contains('under'))}if(!el){el=document.createElement('img');el.alt='';box.appendChild(el)}el._s=src;el.decoding='async';el.src=src;return el}
 function art(src,soft=false,instant=false){const box=$('#bg');box.classList.toggle('soft',soft);box.classList.toggle('mist',!soft&&S.mode==='library'&&S.arrange===0&&S.open<0);if(!src)return;if(curBg&&curBg._s===src&&curBg.classList.contains('on'))return;const old=curBg,el=bgNode(src);curBg=el;el.style.objectPosition='64% 30%';for(const c of box.children){if(c===el)continue;if(c===old&&old._s&&old.classList.contains('on')){c.classList.remove('over','prep');c.classList.add('under','on')}else c.classList.remove('on','under','over','prep')}el.classList.remove('on','under','over');el.classList.add('prep');const go=()=>{if(curBg!==el)return;if(instant){el.classList.remove('prep','under');el.style.transition='none';el.classList.add('on','over');if(old&&old!==el)old.classList.remove('on','under','over');requestAnimationFrame(()=>{el.style.transition=''});return}void el.offsetWidth;el.classList.remove('prep');el.classList.add('on','over');clearTimeout(el._t);el._t=setTimeout(()=>{if(curBg===el&&old&&old!==el)old.classList.remove('on','under','over')},600)};if(el.complete&&el.naturalWidth>0)go();else(el.decode?el.decode():Promise.resolve()).then(go,go)}
-const mid=r=>{const c=r.scrollLeft+r.clientWidth/2;let b=0,m=1e9;[...r.children].forEach((e,i)=>{const d=Math.abs(e.offsetLeft+e.offsetWidth/2-c);if(d<m){m=d;b=i}});return b};
+function railGeom(r){const n=r.children.length;if(!n)return null;const cw=r.clientWidth;if(!cw)return null;if(r._g&&r._g.cw===cw&&r._g.n===n)return r._g;const c0=r.children[0],w=c0.offsetWidth,x0=c0.offsetLeft+w/2,step=n>1?(r.children[1].offsetLeft+r.children[1].offsetWidth/2-x0):w;return r._g={cw,n,w,x0,step}}
+const mid=r=>{const g=railGeom(r);if(!g||!g.step)return 0;return Math.max(0,Math.min(g.n-1,Math.round((r.scrollLeft+g.cw/2-g.x0)/g.step)))};
 const centre=(r,i,smooth)=>{const e=r.children[i];if(e)r.scrollTo({left:e.offsetLeft+e.offsetWidth/2-r.clientWidth/2,behavior:smooth?'smooth':'instant'})};
 const line=g=>g.s<60?(g.fresh?'Just started':'Not played yet'):`${hoursOf(g)} played. Last played ${ago(g.ago).toLowerCase()}`;
 
@@ -108,19 +109,17 @@ function basket(){const T=totals(),n=B.sel.size,best=T[0]&&!T[0].miss?T[0]:null,
 /* ---- library ---- */
 function library(){const v=$('#tab-library'),o=order();if(!LIB.length&&!NEXT.length)return v.innerHTML=emptyLib();const pill=`<button id="vw" class="glass pill round" aria-haspopup="menu" aria-label="View: ${VIEWS[S.arrange][0]}">${svg(VIEWS[S.arrange][1])}</button>`+(S.arrange===1?'':`<button id="sort" class="glass pill" aria-label="Sort by">${SORT[sort][0]}</button>`),at=Math.max(0,o.indexOf(focus));
  if(S.arrange===0){v.innerHTML=`<div class="has"><h1 style="position:absolute;top:58px">Library</h1>${pill}${strip()}<div id="car" class="rail" data-snap>${o.map((i,idx)=>`<button data-c="${i}" aria-label="${esc(LIB[i].name)}"><img class="lc" decoding="async" ${Math.abs(idx-at)<=3?'fetchpriority="high" src':'data-s'}="${LIB[i].icon}" alt=""></button>`).join('')}</div><div id="cap"></div></div>`;
-  const r=$('#car');centre(r,at);r.onscroll=()=>spin(r,o);spin(r,o)}
+  const r=$('#car');centre(r,at);r.addEventListener('scroll',()=>{if(!r._raf)r._raf=requestAnimationFrame(()=>{r._raf=0;spin(r,o)})},{passive:true});spin(r,o)}
  if(S.arrange===1){const q={k:[],p:[],f:[]};LIB.map((_,i)=>i).sort(SORT[0][1]).forEach(i=>{const g=LIB[i];(!isFin(g)?q.k:g.got<g.of&&g.got/g.of>=.9?q.p:q.f).push(i)});
   const sq=(i,t)=>`<button class="sq press" data-o="${i}"><img class="c lc" decoding="async" data-s="${LIB[i].icon}" alt=""><span class="nm">${esc(LIB[i].name)}</span><span class="sub">${t}</span></button>`,row=(t,l,f)=>l.length?`<section class="shelf"><h2>${t}</h2><div class="rail">${l.map(f).join('')}</div></section>`:'';
   v.innerHTML=`${pill}<div class="page"><h1>Library</h1>${nextRail()}${row('Keep playing',q.k,i=>{const g=LIB[i];return `<button class="wide press" data-o="${i}"><div><img class="a" decoding="async" data-s="${g.art}" alt="">${lg(g,'l')}</div><span class="nm">${esc(g.name)}</span><span class="sub">${g.s<60?'Just started':hoursOf(g)+' played, '+ago(g.ago).toLowerCase()}</span></button>`})}${row('Close to platinum',q.p,i=>sq(i,LIB[i].of-LIB[i].got+(LIB[i].of-LIB[i].got===1?' trophy left':' trophies left')))}${row('Finished',q.f,i=>sq(i,hoursOf(LIB[i])))}</div>`;need(q.k.slice(0,12).map(i=>LIB[i].id));art(LIB[q.k[0]??0].art,true)}
  if(S.arrange===2){v.innerHTML=`${pill}<div class="page" id="gp"><h1>Library</h1>${nextRail()}<h2 style="margin-top:34px">Your games</h2><div class="grid" style="padding-top:16px">${o.map(i=>`<button class="cell" data-o="${i}"><img class="c lc" decoding="async" loading="lazy" src="${LIB[i].icon}" alt=""><span class="nm">${esc(LIB[i].name)}</span><span class="sub">${sort===2?(LIB[i].of?LIB[i].got+' of '+LIB[i].of+' trophies':'No trophies'):hoursOf(LIB[i])}</span></button>`).join('')}</div></div>`;art(LIB[o[0]].art,true)}
  if(S.arrange===3){v.innerHTML=`<h1 style="position:absolute;top:58px">Library</h1>${pill}${strip()}<button id="dockinfo"></button><div id="dockwrap" class="glass"></div><div id="dock" class="rail" data-snap>${o.map((i,idx)=>`<button data-c="${i}" aria-label="${esc(LIB[i].name)}"><img class="lc" decoding="async" ${Math.abs(idx-at)<=3?'fetchpriority="high" src':'data-s'}="${LIB[i].icon}" alt=""></button>`).join('')}</div>`;
-  const r=$('#dock');centre(r,at);r.onscroll=()=>swell(r,o);swell(r,o)}}
-let artT;function pickd(i,f){if(i==null)return;if(!f)return;if(focus===i&&f.dataset.i==i)return;focus=i;f.dataset.i=i;art(LIB[i].art);savePlace();clearTimeout(artT);artT=setTimeout(()=>need([LIB[i].id]),250);return true}
-function spin(r,o){const c=r.scrollLeft+r.clientWidth/2,w=r.children[0].offsetWidth;const m0=mid(r);[...r.children].forEach((e,n)=>{if(Math.abs(n-m0)>4){if(e._z!==0){e._z=0;e.style.cssText='visibility:hidden'}return}if(e._z===0)e.style.cssText='';e._z=1;{const im=e.firstChild;if(!im.src)im.src=im.dataset.s}const d=(e.offsetLeft+e.offsetWidth/2-c)/w,k=Math.max(-1,Math.min(1,d));e.style.transform=`perspective(900px) translateX(${-k*w*.1}px) rotateY(${-k*38}deg) scale(${1-Math.abs(k)*.17})`;e.style.zIndex=10-Math.round(Math.abs(d)*3);e.style.filter=`brightness(${1-Math.abs(k)*.4})`});
- const i=o[mid(r)],f=$('#cap');if(pickd(i,f))f.innerHTML=`<b>${esc(LIB[i].name)}</b><p class="dim">${line(LIB[i])}</p>`}
-function swell(r,o){const c=r.scrollLeft+r.clientWidth/2;[...r.children].forEach(e=>{const d=e.offsetLeft+30-c;if(Math.abs(d)<520&&!e.firstChild.src)e.firstChild.src=e.firstChild.dataset.s;const a=Math.min(1,Math.abs(d)/150),k=Math.cos(a*Math.PI/2)**2,push=Math.sign(d)*Math.sin(a*Math.PI/2)*34;e.style.transform=`translateX(${push}px) scale(${1+.78*k})`;e.style.zIndex=Math.round(k*10)});
- const i=o[mid(r)],f=$('#dockinfo'),g=LIB[i];if(pickd(i,f))f.innerHTML=`${lg(g)}<p>${line(g)}</p>`}
-
+  const r=$('#dock');centre(r,at);r.addEventListener('scroll',()=>{if(!r._raf)r._raf=requestAnimationFrame(()=>{r._raf=0;swell(r,o)})},{passive:true});swell(r,o)}}
+let artT,bgT;
+function pickd(i,f){if(i==null||!f)return;const first=f.dataset.i==null||f.dataset.i==='';if(focus===i&&f.dataset.i==i)return;focus=i;f.dataset.i=i;clearTimeout(bgT);clearTimeout(artT);if(first){art(LIB[i].art);savePlace();artT=setTimeout(()=>need([LIB[i].id]),250)}else{bgT=setTimeout(()=>{if(focus===i&&S.mode==='library'&&S.open<0){art(LIB[i].art);savePlace()}},120);artT=setTimeout(()=>need([LIB[i].id]),260)}return true}
+function spin(r,o){const g=railGeom(r);if(!g)return;const c=r.scrollLeft+g.cw/2,w=g.w||1,m0=Math.max(0,Math.min(g.n-1,Math.round((c-g.x0)/(g.step||1))));const ch=r.children,lo=Math.max(0,m0-4),hi=Math.min(g.n-1,m0+4),pLo=r._pLo??0,pHi=r._pHi??(g.n-1);for(let n=pLo;n<=pHi;n++){if(n<lo||n>hi){const e=ch[n];if(e&&e._z!==0){e._z=0;e.style.visibility='hidden'}}}for(let n=lo;n<=hi;n++){const e=ch[n];if(e._z!==1){e._z=1;e.style.visibility='';const im=e.firstChild;if(im&&!im.src&&im.dataset.s)im.src=im.dataset.s}const d=(g.x0+n*g.step-c)/w,k=Math.max(-1,Math.min(1,d));e.style.transform=`perspective(900px) translate3d(${(-k*w*.1).toFixed(1)}px,0,0) rotateY(${(-k*38).toFixed(1)}deg) scale(${(1-Math.abs(k)*.17).toFixed(3)})`;e.style.zIndex=10-Math.round(Math.abs(d)*3);e.style.opacity=(1-Math.abs(k)*.38).toFixed(3)}r._pLo=lo;r._pHi=hi;const i=o[m0],f=$('#cap');if(pickd(i,f))f.innerHTML=`<b>${esc(LIB[i].name)}</b><p class="dim">${line(LIB[i])}</p>`}
+function swell(r,o){const g=railGeom(r);if(!g)return;const c=r.scrollLeft+g.cw/2,m0=Math.max(0,Math.min(g.n-1,Math.round((c-g.x0)/(g.step||1))));const ch=r.children,lo=Math.max(0,m0-6),hi=Math.min(g.n-1,m0+6),pLo=r._pLo??0,pHi=r._pHi??(g.n-1);for(let n=pLo;n<=pHi;n++){if(n<lo||n>hi){const e=ch[n];if(e&&e._z){e._z=0;e.style.transform='';e.style.zIndex=''}}}for(let n=lo;n<=hi;n++){const e=ch[n],d=g.x0+n*g.step-c;const im=e.firstChild;if(im&&!im.src&&im.dataset.s&&Math.abs(d)<520)im.src=im.dataset.s;const a=Math.min(1,Math.abs(d)/150),k=Math.cos(a*Math.PI/2)**2,push=Math.sign(d)*Math.sin(a*Math.PI/2)*34;e._z=1;e.style.transform=`translate3d(${push.toFixed(1)}px,0,0) scale(${(1+.78*k).toFixed(3)})`;e.style.zIndex=Math.round(k*10)}r._pLo=lo;r._pHi=hi;const i=o[m0],f=$('#dockinfo'),g0=LIB[i];if(pickd(i,f))f.innerHTML=`${lg(g0)}<p>${line(g0)}</p>`}
 /* ---- one game ---- */
 const BACK=`<button id="back" class="glass pill" aria-label="Back"><svg width="12" height="20" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2L2 10l8 8"/></svg></button>`;
 function detail(){const g=LIB[S.open];if(!g)return;need([g.id]);const head=`<div class="dcover-wrap"><img class="dcover lc" src="${g.icon}" alt="${esc(g.name)}"></div><div class="dhead"><h1 class="dtitle">${esc(g.name)}</h1><p class="dim" style="font-size:16px;margin-top:6px">${g.s<60?line(g):`${hoursOf(g)} played · Last played ${ago(g.ago).toLowerCase()}`}</p></div>`;
@@ -138,7 +137,7 @@ function wish(){const v=$('#tab-wishlist'),dots='<svg width="20" height="6" fill
  if(!g)return v.innerHTML=`<h1 style="position:absolute;top:58px">Wishlist</h1>${more}<div class="stage"><h2 style="padding:0;font-size:30px">Your wishlist is empty</h2><p class="dim" style="margin:10px 0 18px;font-size:17px">Add a game to see its price in every region.</p><button class="full press" data-addgame>Add a game</button></div>`;
  art(g.art);need(WISH.map(x=>x.id));
  v.innerHTML=`<h1 style="position:absolute;top:58px">Wishlist</h1>${WISH.length>1?'<button id="together" class="glass pill">Buy together</button>':''}${more}<div class="stage" id="ws"><div class="wi">${wishInfo(g)}</div>
- <div id="pick" class="glass rail" role="listbox" aria-label="Wishlist games">${WISH.map((x,i)=>`<button role="option" data-w="${i}" aria-selected="${i===S.w}" aria-label="${esc(x.name)}"><img src="${x.icon}" alt=""></button>`).join('')}<button class="add" data-addgame aria-label="Add a game">+</button></div></div>`;nearWish()}
+ <div id="pick" class="glass rail" role="listbox" aria-label="Wishlist games"><i class="pblob" aria-hidden="true"></i>${WISH.map((x,i)=>`<button role="option" data-w="${i}" aria-selected="${i===S.w}" aria-label="${esc(x.name)}"><img src="${x.icon}" alt=""></button>`).join('')}<button class="add" data-addgame aria-label="Add a game">+</button></div></div>`;initPickScrub();nearWish()}
 function wishInfo(g){const f=g.rows.find(r=>r.c==='fr-FR');return `${lg(g)}<div class="price">${f?esc(f.t):'Not sold'}</div><p style="font-size:17px;margin-top:10px">${f?.o?`<span class="good">${f.o}% off</span> in France${f.e?' until '+new Date(f.e).toLocaleDateString('en-GB',{day:'numeric',month:'long'}):''}`:f?'In France, no discount yet':'Not sold in France'}</p>
  <div class="btns"><button class="glass pill press" id="bell" aria-pressed="${!!g.bell}">${g.bell?'Alert on':'Alert me'}</button><button class="glass pill press" id="reg">Other regions</button><button class="glass pill press" id="got">I bought it</button></div>`}
 
@@ -177,7 +176,7 @@ function render(force,keep){unmenu();if(S.mode!=='plus')PV=false;const deep=S.mo
   if(S.mode==='plus')lastPick=pickKey();
   pane.querySelectorAll('.rail').forEach(r=>{if(r.id!=='car'&&r.id!=='dock')fill(r)});
  }else if(S.mode==='plus'){const pkK=pickKey();if(pkK!==lastPick){lastPick=pkK;const pw=$('#tab-plus #pw');if(pw)pw.innerHTML=pickCard()}}
- else if(S.mode==='wishlist'&&+$('#tab-wishlist').dataset.w!==S.w&&WISH[S.w]){const g=WISH[S.w];$('#tab-wishlist .wi').innerHTML=wishInfo(g);$('#tab-wishlist').dataset.w=S.w;document.querySelectorAll('#pick [data-w]').forEach(b=>b.setAttribute('aria-selected',+b.dataset.w===S.w))}
+ else if(S.mode==='wishlist'&&+$('#tab-wishlist').dataset.w!==S.w&&WISH[S.w]){const g=WISH[S.w];$('#tab-wishlist .wi').innerHTML=wishInfo(g);$('#tab-wishlist').dataset.w=S.w;document.querySelectorAll('#pick [data-w]').forEach(b=>b.setAttribute('aria-selected',+b.dataset.w===S.w));placePickBlob(S.w)}
  document.body.classList.toggle('deep',deep);
  if(PV){pickFull();$('#detail').dataset.g=-1;const p=pick();if(p){if(!SEEN.has(p.art)&&p.icon)art(p.icon,true,true);art(p.art,false)}}
  else if(deep){const g=LIB[S.open];if(g){const dk=detailKey(g);if(+$('#detail').dataset.g!==S.open||$('#detail').dataset.k!==dk||!$('#detail').innerHTML){$('#detail').dataset.g=S.open;$('#detail').dataset.k=dk;detail()}art(g.icon,true,true)}}
@@ -186,7 +185,7 @@ function render(force,keep){unmenu();if(S.mode!=='plus')PV=false;const deep=S.mo
 const openG=i=>{focus=i;shut();send({open:i});render()},back=()=>{shut();if(PV){PV=false;savePlace()}else send({open:-1});render()};
 /* ---- touch, mouse and trackpad ---- */
 let P=null,moved=false;
-document.addEventListener('pointerdown',e=>{moved=false;if(e.button||e.target.closest('#tabs'))return;const t=e.target;P={at:e.timeStamp,x:e.clientX,y:e.clientY,t,mouse:e.pointerType==='mouse',id:e.pointerId,v:0,lx:e.clientX,ly:e.clientY,lt:e.timeStamp,rail:t.closest('.rail'),page:t.closest('.page,#rows'),grab:t.closest('#grab')&&!t.closest('#shut')};P.sl=P.rail?.scrollLeft;P.st=P.page?.scrollTop;
+document.addEventListener('pointerdown',e=>{moved=false;if(e.button||e.target.closest('#tabs,#pick'))return;const t=e.target;P={at:e.timeStamp,x:e.clientX,y:e.clientY,t,mouse:e.pointerType==='mouse',id:e.pointerId,v:0,lx:e.clientX,ly:e.clientY,lt:e.timeStamp,rail:t.closest('.rail'),page:t.closest('.page,#rows'),grab:t.closest('#grab')&&!t.closest('#shut')};P.sl=P.rail?.scrollLeft;P.st=P.page?.scrollTop;
  const qc=t.closest('.qc');if(qc&&NEXT.length>1)P.hold=setTimeout(()=>{if(P&&!moved){P.held='q';moved=true;P.qc=qc;P.ox=qc.offsetLeft;P.oy=qc.offsetTop;qc.classList.add('lift');qc.style.transform='scale(1.1)'}},300);
  if(t.closest('#ban'))P.ban=true;
  const c=t.closest('#gp .cell');if(c)P.hold=setTimeout(()=>{if(P&&!moved){P.held=true;moved=true;$('#gp').classList.add('holding');swellGrid(P.x,P.y)}},300)});
@@ -243,9 +242,23 @@ const SEEN=new Set(),wake=i=>{if(i&&!i.getAttribute('src')&&i.dataset.s){i._t0=p
 // Pre-populate SEEN from the Service Worker cache so covers appear immediately after iOS closes & reopens the app.
 if('caches'in window)caches.open('pics').then(b=>b.keys()).then(ks=>{ks.forEach(r=>SEEN.add(r.url));document.querySelectorAll('#view img').forEach(i=>{const u=i.getAttribute('src')||i.dataset.s;if(u&&SEEN.has(u)){wake(i);if(i.complete&&i.naturalWidth>0)i.classList.add('in','now')}})}).catch(()=>{});
 document.addEventListener('load',e=>{const i=e.target;if(i.tagName==='IMG'){SEEN.add(i.src);if(i._t0&&performance.now()-i._t0<120)i.classList.add('now');i.classList.add('in')}},true);
-/** Covers from one screen behind to two screens ahead. They are never taken away again. */
-function fill(r){const a=r.scrollLeft-r.clientWidth,b=r.scrollLeft+r.clientWidth*3;for(const c of r.children){const x=c.offsetLeft;if(x>b)break;if(x>a)c.querySelectorAll('img[data-s]').forEach(wake)}}
-document.addEventListener('scroll',e=>{const r=e.target;if(r.classList?.contains('rail')&&r.id!=='car'&&r.id!=='dock')fill(r)},{capture:true,passive:true});
+/** Covers from one screen behind to two screens ahead. Cached geometry & high-water mark so horizontal swipes do zero layout thrashing. */
+function fill(r){
+ if(!r||!r.children.length)return;
+ const cw=r.clientWidth;if(!cw)return;
+ const sl=r.scrollLeft,a=sl-cw,b=sl+cw*3;
+ if(r._fA!=null&&a>=r._fA&&b<=r._fB)return;
+ r._fA=r._fA==null?a:Math.min(r._fA,a);
+ r._fB=r._fB==null?b:Math.max(r._fB,b);
+ const ch=r.children;
+ for(let i=0;i<ch.length;i++){
+  const c=ch[i];
+  const x=c._x>0||i===0?(c._x??(c._x=c.offsetLeft)):(c._x=c.offsetLeft);
+  if(x>b)break;
+  if(x>a&&!c._woke){c._woke=1;c.querySelectorAll('img[data-s]').forEach(wake)}
+ }
+}
+document.addEventListener('scroll',e=>{const r=e.target;if(r.classList?.contains('rail')&&r.id!=='car'&&r.id!=='dock'&&r.id!=='pick')fill(r)},{capture:true,passive:true});
 function watchPage(p){if(!p||p._io)return;const io=new IntersectionObserver(E=>E.forEach(e=>{if(e.isIntersecting){fill(e.target);io.unobserve(e.target)}}),{root:p,rootMargin:'1400px 0px'});p._io=io;p.querySelectorAll('.rail').forEach(r=>io.observe(r))}
 new MutationObserver(L=>{for(const m of L)for(const n of m.addedNodes){if(n.nodeType!==1)continue;const im=n.tagName==='IMG'?[n]:n.querySelectorAll('img');for(const i of im){const u=i.getAttribute('src')||i.dataset.s;if(SEEN.has(u)){wake(i);i.classList.add('in','now')}else if(i.getAttribute('src')){i._t0=performance.now();if(i.complete&&i.naturalWidth>0){SEEN.add(i.src);i.classList.add('in','now')}}}
  const p=n.classList.contains('page')?n:n.querySelector('.page');if(p)watchPage(p)}}).observe(document.body,{childList:true,subtree:true});
@@ -254,7 +267,9 @@ const readyPic=u=>!u||SEEN.has(u)?Promise.resolve():new Promise(ok=>{const i=new
 const nearWish=()=>{for(const g of WISH.slice(0,8)){if(g?.art){const el=bgNode(g.art);el.decode?.().then(()=>SEEN.add(g.art),()=>{})}if(g?.logo)readyPic(g.logo)}};
 /** Artwork, logo and words change together; the old artwork stays solid underneath while the new one fades in. */
 let swapN=0;async function swapWish(n){const g=WISH[n];if(!g||n===S.w)return;S.w=n;const me=++swapN;savePlace();
- document.querySelectorAll('#pick [data-w]').forEach(b=>b.setAttribute('aria-selected',+b.dataset.w===n));const b=document.querySelector(`#pick [data-w="${n}"]`);b?.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});
+ document.querySelectorAll('#pick [data-w]').forEach(b=>b.setAttribute('aria-selected',+b.dataset.w===n));
+ const pb=$('#pick');if(pb&&!pb.classList.contains('scrub'))placePickBlob(n);
+ const b=document.querySelector(`#pick [data-w="${n}"]`);if(pb&&!pb.classList.contains('scrub'))b?.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});
  const bgEl=g.art?bgNode(g.art):null;
  const bgReady=bgEl&&bgEl.complete&&bgEl.naturalWidth>0;
  const box=$('#tab-wishlist .wi');box?.classList.add('out');
@@ -332,6 +347,84 @@ setTimeout(()=>keepCovers(false),10000);
  bar.addEventListener('pointercancel',end);
  bar.addEventListener('click',e=>{if(Date.now()-lastClickSuppress<350){e.stopPropagation();e.preventDefault()}},true);
 })();
+
+/* ---- Liquid Glass interactive thumb-scrubbing on Wishlist games bar (#pick) ---- */
+function placePickBlob(idx,instant){
+ const bar=$('#pick');if(!bar)return;
+ const blob=bar.querySelector('.pblob'),btn=bar.querySelector(`button[data-w="${idx}"]`);
+ if(!blob||!btn)return;
+ const x=btn.offsetLeft-10;
+ if(instant){blob.style.transition='none';blob.style.transform=`translateX(${x}px)`;requestAnimationFrame(()=>{blob.style.transition=''})}
+ else blob.style.transform=`translateX(${x}px)`;
+}
+function initPickScrub(){
+ const bar=$('#pick');if(!bar)return;
+ placePickBlob(S.w,true);
+ if(bar._scrubBound)return;
+ bar._scrubBound=true;
+ let st=null,lastClickSuppress=0;
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ function applyScrub(x){
+  const btns=[...bar.querySelectorAll('button[data-w]')];
+  if(!btns.length)return;
+  const maxIdx=btns.length-1,base=btns[0].offsetLeft-10;
+  const step=btns.length>1?(btns[1].offsetLeft-btns[0].offsetLeft):68;
+  const firstCenter=btns[0].offsetLeft+btns[0].offsetWidth/2;
+  const localX=x-st.rect.left+bar.scrollLeft;
+  const raw=maxIdx>0?(localX-firstCenter)/step:0;
+  const clamped=clamp(raw,0,maxIdx),over=raw<0?raw*0.28:raw>maxIdx?(raw-maxIdx)*0.28:0;
+  const dx=x-st.lx,vel=clamp(dx/24,-1,1);st.lx=x;
+  const blob=bar.querySelector('.pblob');
+  if(blob){
+   const stretchX=1.1+Math.min(0.14,Math.abs(vel)*0.14),stretchY=1.12-Math.min(0.07,Math.abs(vel)*0.07);
+   blob.style.transform=`translateX(${(base+(clamped+over)*step).toFixed(1)}px) scale(${stretchX.toFixed(3)},${stretchY.toFixed(3)})`;
+  }
+  const midIdx=maxIdx/2,lean=maxIdx>0?((clamped-midIdx)/Math.max(0.5,midIdx))*6:0;
+  bar.style.transform=`translateX(${(lean+over*20).toFixed(1)}px) scale(1.045)`;
+  const idx=clamp(Math.round(clamped),0,maxIdx);
+  btns.forEach((b,i)=>b.classList.toggle('hot',i===idx));
+  if(bar.scrollWidth>bar.clientWidth){
+   const edge=x-st.rect.left;
+   if(edge<44)bar.scrollLeft-=10;else if(edge>st.rect.width-44)bar.scrollLeft+=10;
+  }
+  if(idx!==st.idx){st.idx=idx;swapWish(idx)}
+ }
+ bar.addEventListener('pointerdown',e=>{
+  if(e.button||e.target.closest('[data-addgame]'))return;
+  const rect=bar.getBoundingClientRect();
+  st={id:e.pointerId,x0:e.clientX,lx:e.clientX,rect,idx:S.w,drag:false,btn:e.target.closest('button[data-w]')};
+ });
+ bar.addEventListener('pointermove',e=>{
+  if(!st||e.pointerId!==st.id)return;
+  if(!st.drag&&Math.abs(e.clientX-st.x0)>6){
+   st.drag=true;bar.classList.add('scrub');
+   try{bar.setPointerCapture(e.pointerId)}catch{}
+  }
+  if(st.drag){e.preventDefault();applyScrub(e.clientX)}
+ });
+ function end(e){
+  if(!st||e.pointerId!==st.id)return;
+  const wasDrag=st.drag,idx=st.idx,tapBtn=st.btn;st=null;
+  bar.classList.remove('scrub');
+  bar.style.transform='';
+  bar.querySelectorAll('button').forEach(b=>b.classList.remove('hot'));
+  if(wasDrag){
+   lastClickSuppress=Date.now();
+   placePickBlob(idx);
+   if(S.w!==idx)swapWish(idx);
+  }else if(e.type==='pointerup'){
+   const btn=e.target.closest?.('button[data-w]')||tapBtn;
+   if(btn&&btn.dataset.w!=null){
+    lastClickSuppress=Date.now();
+    const n=+btn.dataset.w;
+    if(S.w!==n)swapWish(n);else placePickBlob(n);
+   }
+  }
+ }
+ bar.addEventListener('pointerup',end);
+ bar.addEventListener('pointercancel',end);
+ bar.addEventListener('click',e=>{if(Date.now()-lastClickSuppress<350){e.stopPropagation();e.preventDefault()}},true);
+}
 
 /* ---- real data ---- */
 window.lenses=()=>{};
