@@ -136,8 +136,8 @@ h2{font-size:21px;font-weight:650;font-weight:600;letter-spacing:-.01em;padding:
 .field{width:100%;height:50px;border-radius:99px;padding:0 20px;background:rgba(255,255,255,.14);font-size:17px;outline:0;user-select:text;-webkit-user-select:text;margin-top:12px}.field::placeholder{color:rgba(255,255,255,.6)}
 #more{position:fixed;z-index:15;top:62px;right:var(--pad)}#together{right:calc(var(--pad) + 52px)!important}
 .sq .c,.cell .c,.bi .c{background:#1a1d24}
-/* pictures fade in quickly over a quiet dark cover; ones you have seen are there at once */
-#view img{opacity:0;transition:opacity .18s ease}#view img.in{opacity:1}#view img.now{transition:none}#view .cell .c{transition:opacity .18s ease,transform .16s ease-out}
+/* pictures fade in gently over a quiet dark cover; cached ones appear at once */
+#view img{opacity:0;transform:scale(.988);transition:opacity .32s cubic-bezier(.22,1,.36,1),transform .34s cubic-bezier(.22,1,.36,1)}#view img.in{opacity:1;transform:none}#view img.now{transition:none;transform:none}#view .cell .c{transition:opacity .32s cubic-bezier(.22,1,.36,1),transform .22s ease-out}
 .sq{background:linear-gradient(#171a21,#171a21) 0 0/100% 146px no-repeat;border-radius:24px 24px 0 0}.pn .sq{background-size:100% 122px}#car button{background:#14171d;border-radius:30px}#dock button{background:#1a1d24;border-radius:15px}.wide>div,.pick{background:#14171d}
 .wi{transition:opacity .34s ease,transform .42s cubic-bezier(.2,.9,.25,1)}.wi.out{opacity:0;transform:translateY(8px);transition:opacity .18s ease,transform .18s ease}
 #bg img{transition:opacity .55s ease!important;z-index:1}
@@ -145,9 +145,12 @@ h2{font-size:21px;font-weight:650;font-weight:600;letter-spacing:-.01em;padding:
 #bg img.over{z-index:2;opacity:1}
 #bg img.prep{z-index:2;opacity:0!important;transition:none!important}
 .pill[disabled],.full[disabled]{opacity:.6}
-/* persistent tabs kept alive in the background without losing scroll or decoded images */
-#view .tab{position:absolute;inset:0;opacity:1;pointer-events:auto;z-index:1}
-#view .tab[hidden],.deep #view .tab{display:block!important;visibility:hidden;opacity:0;pointer-events:none;z-index:0}
+/* persistent tabs kept alive in the background with silky cross-dissolve + gentle depth */
+#view .tab{position:absolute;inset:0;display:block!important;opacity:1;transform:none;visibility:visible;pointer-events:auto;z-index:2;will-change:opacity,transform;transition:opacity .34s cubic-bezier(.22,1,.36,1),transform .38s cubic-bezier(.22,1,.36,1),visibility 0s 0s}
+#view .tab[hidden]{display:block!important;opacity:0;transform:scale(.982);visibility:hidden;pointer-events:none;z-index:1;transition:opacity .26s ease,transform .3s cubic-bezier(.4,0,.2,1),visibility 0s .3s}
+.deep #view .tab{display:block!important;visibility:hidden;opacity:0;pointer-events:none;z-index:0;transition:opacity .24s ease,visibility 0s .24s}
+body.scrub-tabs #view .tab{transition:opacity .2s ease,transform .22s ease,visibility 0s 0s}
+body.scrub-tabs #view .tab[hidden]{transition:opacity .18s ease,transform .2s ease,visibility 0s .2s}
 /* library game page: full square cover at the top, scrollable layout */
 #detail .dpage{padding:max(66px,calc(var(--top) + 16px)) var(--pad) max(36px,calc(var(--bot) + 24px));-webkit-mask:none}
 .dcover-wrap{display:flex;justify-content:center;padding-top:14px}
@@ -183,11 +186,13 @@ h2{font-size:21px;font-weight:650;font-weight:600;letter-spacing:-.01em;padding:
 #car button,#dock button{backface-visibility:hidden;-webkit-backface-visibility:hidden}
 #car img{box-shadow:0 14px 30px rgba(0,0,0,.44)}
 /* Cover-expanding Liquid Glass card & smooth in-place loading reveals */
+#scrim{transition:opacity .36s cubic-bezier(.22,1,.36,1)!important}
 #sheet{will-change:transform,opacity;transform-origin:center center}
-#sheet.morph-open{transition:transform .42s cubic-bezier(.22,1,.36,1),opacity .26s ease,border-radius .42s cubic-bezier(.22,1,.36,1)!important}
-#sheet.morph-close{transition:transform .28s cubic-bezier(.4,0,.2,1),opacity .22s ease,border-radius .28s ease!important}
+#sheet.morph-open{visibility:visible!important;transition:transform .44s cubic-bezier(.22,1,.36,1),opacity .28s ease,border-radius .44s cubic-bezier(.22,1,.36,1)!important}
+#sheet.morph-close{visibility:visible!important;pointer-events:none!important;transition:transform .38s cubic-bezier(.22,1,.36,1),opacity .32s ease,border-radius .38s cubic-bezier(.22,1,.36,1)!important}
 #rows.card-fade{opacity:0;transition:none}
-#rows.card-in{opacity:1;transition:opacity .24s ease .08s}
+#rows.card-in{opacity:1;transition:opacity .26s ease .08s}
+#rows.card-out{opacity:0;transition:opacity .18s ease}
 .skel{display:inline-block;height:14px;border-radius:7px;background:linear-gradient(90deg,rgba(255,255,255,.09) 25%,rgba(255,255,255,.22) 50%,rgba(255,255,255,.09) 75%);background-size:200% 100%;animation:shimmer 1.25s ease-in-out infinite;vertical-align:middle}
 @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 .reveal{animation:frev .32s cubic-bezier(.22,1,.36,1) both}
