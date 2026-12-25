@@ -93,7 +93,7 @@ function qSheet(id){const q=Q();if(!q.length)return shut();const g=q.find(x=>x.i
  sheet('Play next',`<div class="qhero">${g.plus?MARK:''}<img class="a" decoding="async" src="${g.art}" alt="">${lg(g,'l')}</div><div class="qname">${esc(g.name)}</div><p class="dim" style="font-size:15px">${[g.score?g.score+' on Metacritic':'',g.hours?toFinish(g.hours).toLowerCase():''].filter(Boolean).join(', ')||'Included in your PS Plus'}</p><div class="acts">${i?'<button data-qa="front">Move to front</button>':''}<button data-qa="start">Started</button><button data-qa="out">Remove</button></div>${q.length>1?`<div class="qg">${q.map(x=>`<button class="qc" data-qs="${x.id}" aria-pressed="${x===g}" aria-label="${esc(x.name)}">${x.plus?MARK:''}<img src="${x.icon}" alt=""></button>`).join('')}</div><p class="dim" style="font-size:14px;margin-top:14px;text-align:center">Hold a cover and drag it to change the order</p>`:''}`,'',true);$('#rows').scrollTop=y}
 function qAct(a){const id=qsel,g=G(id),rest=NEXT.map(x=>x.id).filter(x=>x!=id);tapped(a==='front'?'front':a==='out'?'remove':'start',id,g);if(a==='front')setQ([id,...rest]);else{if(a==='start')begun(g);setQ(rest);told(a==='out'?'Removed. It won’t be suggested again':'Moved to the games you’re playing')}
  rest.length||a==='front'?qSheet(a==='front'?id:null):shut()}
-function plusSheet(id,fromEl){const g=G(id),on=inQ(g.id),i=infos[g.id];need([g.id]);loadInfo(g.id);const txt=i?.text||'';sheet('PS Plus',`<div class="pshead"><img class="pscov" src="${g.icon}" alt=""><div class="qname">${esc(g.name)}</div><p class="dim" style="font-size:14px;margin-top:2px">${g.end?'Free until '+new Date(g.end).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'Included in PS Plus'}</p></div>${factsGrid(g,i)}<div class="psdesc-wrap${txt?' open':''}" data-fdesc="${g.id}"><div><p class="psdesc">${esc(txt)}</p></div></div><button class="full press" data-add="${g.id}" data-sheet>${on?'In Play next':'Play next'}</button><button class="full press" data-dl="${g.id}">I’m downloading this</button>`,'',true,fromEl);plusOpen=g.id}
+function plusSheet(id,fromEl){const g=G(id),on=inQ(g.id),i=infos[g.id];const txt=i?.text||'';sheet('PS Plus',`<div class="pshead"><img class="pscov" src="${g.icon}" alt=""><div class="qname">${esc(g.name)}</div><p class="dim" style="font-size:14px;margin-top:2px">${g.end?'Free until '+new Date(g.end).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'Included in PS Plus'}</p></div>${factsGrid(g,i)}<div class="psdesc-wrap${txt?' open':''}" data-fdesc="${g.id}"><div><p class="psdesc">${esc(txt)}</p></div></div><button class="full press" data-add="${g.id}" data-sheet>${on?'In Play next':'Play next'}</button><button class="full press" data-dl="${g.id}">I’m downloading this</button>`,'',true,fromEl);plusOpen=g.id;setTimeout(()=>{if(plusOpen===g.id&&document.body.classList.contains('sheet')){need([g.id]);loadInfo(g.id)}},fromEl?240:0)}
 let bt,plusOpen=null;
 const unban=()=>{clearTimeout(bt);$('#ban').style.transform='';$('#ban').classList.remove('on')};
 /* ---- one basket ---- */
@@ -134,22 +134,22 @@ function sheet(t,rows,foot='',tall=false,fromEl=null){
  const rect=srcEl&&!wasOpen?srcEl.getBoundingClientRect():null;
  if(rect&&rect.width>20&&rect.height>20){
   sheetOrigin=rect;
-  sh.style.transition='none';sh.style.transform='none';sh.style.opacity='0';sh.style.borderRadius='38px';
+  sh.style.transition='none';sh.style.transform='none';sh.style.opacity='0';
   document.body.classList.add('sheet');
   const dst=sh.getBoundingClientRect();
-  const dx=(rect.left+rect.width/2)-(dst.left+dst.width/2),dy=(rect.top+rect.height/2)-(dst.top+dst.height/2);
-  const sx=Math.max(0.18,Math.min(0.95,rect.width/Math.max(1,dst.width))),sy=Math.max(0.14,Math.min(0.95,rect.height/Math.max(1,dst.height)));
-  rw.classList.remove('card-in');rw.classList.add('card-fade');
-  sh.style.transform=`translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
-  sh.style.borderRadius='32px';sh.style.opacity='0.35';
-  void sh.offsetWidth;
-  sh.style.transition='';sh.classList.add('morph-open');
-  sh.style.transform='none';sh.style.borderRadius='38px';sh.style.opacity='1';
-  rw.classList.remove('card-fade','card-out');rw.classList.add('card-in');
-  sheetCloseT=setTimeout(()=>{sh.classList.remove('morph-open');sh.style.transform='';sh.style.opacity='';sh.style.borderRadius='';rw.classList.remove('card-in')},470);
+  const dx=((rect.left+rect.width/2)-(dst.left+dst.width/2))*0.34,dy=((rect.top+rect.height/2)-(dst.top+dst.height/2))*0.34;
+  rw.classList.remove('card-in','card-out');rw.classList.add('card-fade');
+  sh.style.transform=`translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0) scale(0.84)`;
+  sh.style.opacity='0';
+  requestAnimationFrame(()=>{
+   sh.style.transition='';sh.classList.add('morph-open');
+   sh.style.transform='translate3d(0,0,0) scale(1)';sh.style.opacity='1';
+   rw.classList.remove('card-fade');rw.classList.add('card-in');
+  });
+  sheetCloseT=setTimeout(()=>{sh.classList.remove('morph-open');sh.style.transform='';sh.style.opacity='';rw.classList.remove('card-in')},410);
  }else{
   if(!wasOpen)sheetOrigin=null;
-  sh.style.transition='';sh.style.transform='';sh.style.opacity='';sh.style.borderRadius='';rw.classList.remove('card-fade','card-in','card-out');
+  sh.style.transition='';sh.style.transform='';sh.style.opacity='';rw.classList.remove('card-fade','card-in','card-out');
   document.body.classList.add('sheet');
  }
  lenses();
@@ -162,23 +162,23 @@ function shut(dragged=false){
  sheetOrigin=null;
  if(rect){
   const dst=sh.getBoundingClientRect();
-  const dx=(rect.left+rect.width/2)-(dst.left+dst.width/2),dy=(rect.top+rect.height/2)-(dst.top+dst.height/2);
-  const sx=Math.max(0.24,Math.min(0.95,rect.width/Math.max(1,dst.width))),sy=Math.max(0.2,Math.min(0.95,rect.height/Math.max(1,dst.height)));
+  const dx=((rect.left+rect.width/2)-(dst.left+dst.width/2))*0.28,dy=((rect.top+rect.height/2)-(dst.top+dst.height/2))*0.28;
   sh.classList.remove('morph-open');
-  sh.style.transform='none';sh.style.opacity='1';sh.style.borderRadius='38px';
-  void sh.offsetWidth;
-  sh.classList.add('morph-close');
-  rw.classList.remove('card-in','card-fade');rw.classList.add('card-out');
-  sh.style.transform=`translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
-  sh.style.opacity='0';sh.style.borderRadius='30px';
-  document.body.classList.remove('sheet');
-  sheetCloseT=setTimeout(()=>{document.body.classList.remove('tall');sh.classList.remove('morph-close');sh.style.transform='';sh.style.opacity='';sh.style.borderRadius='';rw.classList.remove('card-fade','card-in','card-out')},400);
+  sh.style.transform='translate3d(0,0,0) scale(1)';sh.style.opacity='1';
+  requestAnimationFrame(()=>{
+   sh.classList.add('morph-close');
+   rw.classList.remove('card-in','card-fade');rw.classList.add('card-out');
+   sh.style.transform=`translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0) scale(0.88)`;
+   sh.style.opacity='0';
+   document.body.classList.remove('sheet');
+  });
+  sheetCloseT=setTimeout(()=>{document.body.classList.remove('tall');sh.classList.remove('morph-close');sh.style.transform='';sh.style.opacity='';rw.classList.remove('card-fade','card-in','card-out')},320);
  }else if(wasSheet){
-  sh.classList.remove('morph-open','morph-close');sh.style.transform='';sh.style.opacity='';sh.style.borderRadius='';rw.classList.remove('card-fade','card-in','card-out');
+  sh.classList.remove('morph-open','morph-close');sh.style.transform='';sh.style.opacity='';rw.classList.remove('card-fade','card-in','card-out');
   document.body.classList.remove('sheet');
   sheetCloseT=setTimeout(()=>{if(!document.body.classList.contains('sheet'))document.body.classList.remove('tall')},460);
  }else{
-  sh.classList.remove('morph-open','morph-close');sh.style.transform='';sh.style.opacity='';sh.style.borderRadius='';rw.classList.remove('card-fade','card-in','card-out');
+  sh.classList.remove('morph-open','morph-close');sh.style.transform='';sh.style.opacity='';rw.classList.remove('card-fade','card-in','card-out');
   document.body.classList.remove('sheet','tall');
  }
 }
@@ -220,7 +220,7 @@ function tabKey(m){
  return ['plus',S.plusSort,PLUS.extra.length,Object.keys(SCORE).length].join(';');
 }
 function render(force,keep){unmenu();if(S.mode!=='plus')PV=false;const deep=PV,v=S.mode+(S.mode==='library'?S.arrange:S.plusSort),key=tabKey(S.mode);
- for(const m of['wishlist','library','plus']){const p=$('#tab-'+m),on=m===S.mode;p.hidden=!on;p.inert=!on;p.setAttribute('aria-hidden',on?'false':'true')}
+ for(const m of['wishlist','library','plus']){const p=$('#tab-'+m),on=m===S.mode;p.classList.toggle('active',on);p.inert=!on;p.setAttribute('aria-hidden',on?'false':'true')}
  const pane=tabEl();
  if(force===true||force===S.mode||key!==drawn[S.mode]){
   const oldPage=pane.querySelector('.page'),y=v===lastv[S.mode]&&oldPage?oldPage.scrollTop:0;
@@ -524,7 +524,7 @@ function factsGrid(g,i){const v=factVals(g,i),cell=(k,val,key,w)=>`<div class="f
 function patchInfo(id){const g=G(id),i=infos[id];if(!g||!i)return;const v=factVals(g,i);document.querySelectorAll(`.fgrid[data-fid="${id}"]`).forEach(grid=>{for(const k of['time','size','type']){const b=grid.querySelector(`[data-fg="${k}"]`);if(!b)continue;const next=v[k]||'—';if(b.textContent!==next||b.querySelector('.skel')){b.innerHTML=`<span class="reveal">${esc(next)}</span>`}}});document.querySelectorAll(`.psdesc-wrap[data-fdesc="${id}"]`).forEach(wrap=>{const p=wrap.querySelector('.psdesc'),txt=wrap.dataset.short?short(i.text||''):(i.text||'');if(p&&txt){p.textContent=txt;requestAnimationFrame(()=>wrap.classList.add('open'))}})}
 function tpExtraHtml(g){const T=trophies(g),n=T.find(t=>!t.ok&&t.m!=='p');if(!T.length&&g.got!==g.of)return'';return `<div class="next">${n?`${cup(n.m,28)}<div><b>Next: ${esc(n.n)}</b><small>${esc(n.d)}. ${n.r}% of players have it</small></div>`:`${cup('p',28)}<div><b>Platinum earned</b><small>You have every trophy in this game</small></div>`}</div>${T.length?'<button class="full press" id="all">All trophies</button>':''}`}
 function patchCups(g){const wrap=$(`#tp-extra[data-cid="${g.id}"]`);if(!wrap)return;const html=tpExtraHtml(g);if(!html)return;const inner=wrap.firstElementChild;if(inner){inner.innerHTML=html;requestAnimationFrame(()=>wrap.classList.add('open'))}}
-function libSheet(idx,fromEl){const g=LIB[idx];if(!g)return;need([g.id]);const head=`<div class="pshead"><img class="pscov lc" src="${g.icon}" alt="${esc(g.name)}"><div class="qname">${esc(g.name)}</div><p class="dim" style="font-size:14.5px;margin-top:3px">${g.s<60?line(g):`${hoursOf(g)} played · Last played ${ago(g.ago).toLowerCase()}`}</p></div>`;let tp='';if(g.of){loadCups(g);const ex=tpExtraHtml(g);tp=`<div class="glass tp"><div class="n">${g.got}<small class="dim"> of ${g.of} trophies</small></div><div class="prog"><i style="width:${g.got/g.of*100}%"></i></div><div class="grades">${Object.keys(METAL).map(m=>`<span>${cup(m)}${g.e['pgsb'.indexOf(m)]}<small class="dim" style="font-size:14px;font-weight:500;margin-left:-3px">of ${g.d['pgsb'.indexOf(m)]}</small></span>`).join('')}</div><div class="tp-extra-wrap${ex?' open':''}" id="tp-extra" data-cid="${g.id}"><div>${ex}</div></div></div>`}sheet('Library',`${head}${tp}${FIN(g)}`,'',true,fromEl)}
+function libSheet(idx,fromEl){const g=LIB[idx];if(!g)return;const head=`<div class="pshead"><img class="pscov lc" src="${g.icon}" alt="${esc(g.name)}"><div class="qname">${esc(g.name)}</div><p class="dim" style="font-size:14.5px;margin-top:3px">${g.s<60?line(g):`${hoursOf(g)} played · Last played ${ago(g.ago).toLowerCase()}`}</p></div>`;let tp='';if(g.of){const ex=tpExtraHtml(g);tp=`<div class="glass tp"><div class="n">${g.got}<small class="dim"> of ${g.of} trophies</small></div><div class="prog"><i style="width:${g.got/g.of*100}%"></i></div><div class="grades">${Object.keys(METAL).map(m=>`<span>${cup(m)}${g.e['pgsb'.indexOf(m)]}<small class="dim" style="font-size:14px;font-weight:500;margin-left:-3px">of ${g.d['pgsb'.indexOf(m)]}</small></span>`).join('')}</div><div class="tp-extra-wrap${ex?' open':''}" id="tp-extra" data-cid="${g.id}"><div>${ex}</div></div></div>`}sheet('Library',`${head}${tp}${FIN(g)}`,'',true,fromEl);setTimeout(()=>{if(LIB[S.open]?.id===g.id&&document.body.classList.contains('sheet')){need([g.id]);if(g.of)loadCups(g)}},fromEl?240:0)}
 const pickKey=()=>{const p=pick();return p?[p.id,p.score,p.art,p.logo,p.brief,p.hours?.join(),inQ(p.id)||pk?.next?1:0,pkBusy].join('|'):''};
 const detailKey=g=>[g.id,Math.floor(g.s/60),g.got,g.of,g.fin?1:0,(CUPS[g.id]?.t||[]).length].join('|');
 let savedScroll=null,placeT=0;
