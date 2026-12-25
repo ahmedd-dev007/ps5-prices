@@ -140,5 +140,24 @@ h2{font-size:21px;font-weight:650;font-weight:600;letter-spacing:-.01em;padding:
 #view img{opacity:0;transition:opacity .32s ease}#view img.in{opacity:1}#view img.now{transition:none}#view .cell .c{transition:opacity .32s ease,transform .16s ease-out}
 .sq{background:linear-gradient(#171a21,#171a21) 0 0/100% 146px no-repeat;border-radius:24px 24px 0 0}.pn .sq{background-size:100% 122px}#car button{background:#14171d;border-radius:30px}#dock button{background:#1a1d24;border-radius:15px}.wide>div,.pick{background:#14171d}
 .wi{transition:opacity .34s ease,transform .42s cubic-bezier(.2,.9,.25,1)}.wi.out{opacity:0;transform:translateY(8px);transition:opacity .18s ease,transform .18s ease}
-#bg img{transition:opacity .6s ease!important}
+#bg img{transition:opacity .55s ease!important;z-index:1}
+#bg img.under{z-index:1;opacity:1!important;transition:none!important}
+#bg img.over{z-index:2;opacity:1}
+#bg img.prep{z-index:2;opacity:0!important;transition:none!important}
 .pill[disabled],.full[disabled]{opacity:.6}
+/* persistent tabs kept alive in the background without losing scroll or decoded images */
+#view .tab{position:absolute;inset:0;opacity:1;pointer-events:auto;z-index:1}
+#view .tab[hidden],.deep #view .tab{display:block!important;visibility:hidden;opacity:0;pointer-events:none;z-index:0}
+/* library game page: full square cover at the top, scrollable layout */
+#detail .dpage{padding:max(66px,calc(var(--top) + 16px)) var(--pad) max(36px,calc(var(--bot) + 24px));-webkit-mask:none}
+.dcover-wrap{display:flex;justify-content:center;padding-top:14px}
+.dcover{width:min(232px,58vw);aspect-ratio:1;border-radius:28px;object-fit:cover;background:#171a21;box-shadow:0 22px 48px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.16)}
+.dhead{text-align:center;margin-top:18px}
+.dtitle{padding:0;font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.18}
+/* four-spot metadata grid for PS Plus games */
+.pshead{text-align:center}.pscov{width:186px;height:186px;object-fit:cover;border-radius:28px;margin:4px auto 0;box-shadow:0 14px 32px rgba(0,0,0,.45)}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-top:16px;border-radius:20px;overflow:hidden;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.14)}
+.fcell{background:rgba(20,23,31,.82);padding:12px 14px;text-align:left}
+.fcell small{display:block;font-size:12px;color:rgba(255,255,255,.68);font-weight:500}
+.fcell b{display:block;font-size:15px;font-weight:600;margin-top:2px;line-height:1.25}
+.psdesc{margin-top:14px;text-align:left;line-height:1.48;font-size:15.5px;color:rgba(255,255,255,.9)}
