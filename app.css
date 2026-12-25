@@ -142,15 +142,23 @@ h2{font-size:21px;font-weight:650;font-weight:600;letter-spacing:-.01em;padding:
 .sq{background:linear-gradient(#171a21,#171a21) 0 0/100% 146px no-repeat;border-radius:24px 24px 0 0}.pn .sq{background-size:100% 122px}#car button{background:#14171d;border-radius:30px}#dock button{background:#1a1d24;border-radius:15px}.wide>div,.pick{background:#14171d}
 .wi{transition:opacity .34s ease,transform .42s cubic-bezier(.2,.9,.25,1)}.wi.out{opacity:0;transform:translateY(8px);transition:opacity .18s ease,transform .18s ease}
 #bg img{transition:opacity .55s ease!important;z-index:1}
+/* every picture keeps its own blur, and every darkness is its own layer: switching tabs only fades, nothing jumps */
+#bg img.soft{filter:blur(46px) saturate(1.3);transform:scale(1.4)}#bg img.mist{filter:blur(26px) saturate(1.2);transform:scale(1.22)}
+#shade{background:none!important}#shade i{position:absolute;inset:0;opacity:0;transition:opacity .45s ease}
+#shade i:nth-child(1){background:linear-gradient(180deg,rgba(7,8,11,.6),transparent 17%),linear-gradient(0deg,rgba(7,8,11,.96) 6%,rgba(7,8,11,.7) 40%,transparent 82%)}
+#shade i:nth-child(2){background:rgba(7,8,11,.76)}
+#shade i:nth-child(3){background:linear-gradient(180deg,rgba(7,8,11,.62),rgba(7,8,11,.2) 30%,rgba(7,8,11,.35) 55%,rgba(7,8,11,.94) 88%)}
+#shade[data-look=""] i:nth-child(1),#shade:not([data-look]) i:nth-child(1),#shade[data-look=soft] i:nth-child(2),#shade[data-look=mist] i:nth-child(3){opacity:1}
 #bg img.under{z-index:1;opacity:1!important;transition:none!important}
 #bg img.over{z-index:2;opacity:1}
 #bg img.prep{z-index:2;opacity:0!important;transition:none!important}
 .pill[disabled],.full[disabled]{opacity:.6}
 /* persistent tabs kept GPU-promoted at visibility:visible so iOS Safari never drops cross-dissolve transitions */
-#view .tab{position:absolute;inset:0;display:block;visibility:visible;opacity:0;transform:translate3d(0,6px,0) scale(.988);pointer-events:none;z-index:1;will-change:opacity,transform;transition:opacity .26s ease,transform .3s cubic-bezier(.4,0,.2,1)}
-#view .tab.active{opacity:1;transform:translate3d(0,0,0) scale(1);pointer-events:auto;z-index:2;transition:opacity .34s cubic-bezier(.22,1,.36,1),transform .38s cubic-bezier(.22,1,.36,1)}
+#view .tab{position:absolute;inset:0;display:block;visibility:visible;opacity:0;transform:translate3d(30px,0,0);pointer-events:none;z-index:1;will-change:opacity,transform;transition:opacity .34s cubic-bezier(.45,0,.6,1),transform .42s cubic-bezier(.3,.7,.25,1)}
+#view .tab.before{transform:translate3d(-30px,0,0)}
+#view .tab.active{opacity:1;transform:translate3d(0,0,0);pointer-events:auto;z-index:2;transition:opacity .34s cubic-bezier(.3,.25,.45,1),transform .42s cubic-bezier(.3,.7,.25,1)}
 .deep #view .tab,.deep #view .tab.active{opacity:0;pointer-events:none;z-index:0;transition:opacity .24s ease}
-body.scrub-tabs #view .tab,body.scrub-tabs #view .tab.active{transition:opacity .18s ease,transform .2s ease}
+body.scrub-tabs #view .tab,body.scrub-tabs #view .tab.active{transition:opacity .22s cubic-bezier(.4,0,.6,1),transform .3s cubic-bezier(.3,.7,.25,1)}
 /* library game page: full square cover at the top, scrollable layout */
 #detail .dpage{padding:max(66px,calc(var(--top) + 16px)) var(--pad) max(36px,calc(var(--bot) + 24px));-webkit-mask:none}
 .dcover-wrap{display:flex;justify-content:center;padding-top:14px}
