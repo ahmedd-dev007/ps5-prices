@@ -135,5 +135,10 @@ h2{font-size:21px;font-weight:650;font-weight:600;letter-spacing:-.01em;padding:
 #told{position:fixed;z-index:80;left:16px;right:16px;bottom:118px;padding:14px 18px;border-radius:22px;text-align:center;font-size:15px;background-color:rgba(20,23,31,.8);animation:tin .3s}@keyframes tin{from{opacity:0;transform:translateY(16px)}}
 .field{width:100%;height:50px;border-radius:99px;padding:0 20px;background:rgba(255,255,255,.14);font-size:17px;outline:0;user-select:text;-webkit-user-select:text;margin-top:12px}.field::placeholder{color:rgba(255,255,255,.6)}
 #more{position:fixed;z-index:15;top:62px;right:var(--pad)}#together{right:calc(var(--pad) + 52px)!important}
-.sq .c,.cell .c,.bi .c{background:#1a1d24}.sq,.cell{content-visibility:auto;contain-intrinsic-size:auto 146px auto 200px}
+.sq .c,.cell .c,.bi .c{background:#1a1d24}
+/* pictures fade in over a quiet dark cover; ones you have seen are there at once */
+#view img{opacity:0;transition:opacity .32s ease}#view img.in{opacity:1}#view img.now{transition:none}#view .cell .c{transition:opacity .32s ease,transform .16s ease-out}
+.sq{background:linear-gradient(#171a21,#171a21) 0 0/100% 146px no-repeat;border-radius:24px 24px 0 0}.pn .sq{background-size:100% 122px}#car button{background:#14171d;border-radius:30px}#dock button{background:#1a1d24;border-radius:15px}.wide>div,.pick{background:#14171d}
+.wi{transition:opacity .34s ease,transform .42s cubic-bezier(.2,.9,.25,1)}.wi.out{opacity:0;transform:translateY(8px);transition:opacity .18s ease,transform .18s ease}
+#bg img{transition:opacity .6s ease!important}
 .pill[disabled],.full[disabled]{opacity:.6}
