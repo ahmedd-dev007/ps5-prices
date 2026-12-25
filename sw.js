@@ -47,7 +47,7 @@ self.addEventListener('fetch', e => {
 });
 self.addEventListener('push', e => {
   let n = {}; try { n = e.data.json().notification || {}; } catch {}
-  e.waitUntil(self.registration.showNotification(n.title || 'PS5 Prices', { body: n.body || '', icon: 'icon-180.png', lang: 'en', data: n.navigate || '' }));
+  e.waitUntil(self.registration.showNotification(n.title || 'PsDen', { body: n.body || '', icon: 'icon-180.png?v=26', lang: 'en', data: n.navigate || '' }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
