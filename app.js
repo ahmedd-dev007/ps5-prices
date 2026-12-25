@@ -313,8 +313,44 @@ async function pushCheck() { // each time the app opens: is this phone still reg
   pushCard();
 }
 let goTo = new URLSearchParams(location.search).get('g');
-function openGame() { const g = goTo && data.games.find(x => String(x.id) === goTo); if (!g) return; goTo = null; if (location.search) history.replaceState(null, '', location.pathname + location.hash); tab(0); details(g); }
-if (canPush) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.g) { goTo = String(e.data.g); load().then(openGame); } });
+function openGame() { if (goTo === 'pick') { goTo = null; history.replaceState(null, '', location.pathname + location.hash); pickOpen(); loadPick().then(pickOpen); return; } const g = goTo && data.games.find(x => String(x.id) === goTo); if (!g) return; goTo = null; if (location.search) history.replaceState(null, '', location.pathname + location.hash); tab(0); details(g); }
+if (canPush) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.g) { goTo = String(e.data.g); if (goTo === 'pick') openGame(); else load().then(openGame); } });
+
+// ---------- PS Plus pick ----------
+// Your Mac chooses it every 4 weeks. What you tap here reaches the Mac through your Google script.
+let pk = store.get('pick'), pkBusy = '', pkErr = '';
+const pkSmall = (t, max) => { const s = (t || '').match(/[^.!?]+[.!?]+["”’']?/g) || [], o = []; for (const x of s) { if (o.length && (o.join('') + x).length > max) break; o.push(x); } return o.join('').trim(); };
+function pkButtons() {
+  const two = el('div', 'two'), a = el('button', 'pill', pk.next ? 'In Play next' : pkBusy === 'next' ? 'Adding...' : 'Play next'), b = el('button', 'pill', pkBusy === 'another' ? 'Choosing...' : 'Show another');
+  a.disabled = pk.next || !!pkBusy; b.disabled = !!pkBusy; a.onclick = e => { e.stopPropagation(); pickDo('next'); }; b.onclick = e => { e.stopPropagation(); pickDo('another'); }; two.append(a, b); return two;
+}
+function pkBits(full) {
+  const g = pk.now, i = infos[g.id], h = i && i.hours, s = h && (h[0] || h[1] || h[3]), p = el('p', 'fx'), d = el('div', 'in');
+  p.append(el('b', '', `${g.score} on Metacritic`), s ? `. About ${hrs(s)} ${h[0] || h[1] ? 'to finish' : 'of play'}` : '');
+  d.append(el('h2', '', g.name), el('div', 'pl', 'Included in your PS Plus')); const t = i ? pkSmall(i.text, full ? 260 : 150) : 'Loading the description...'; if (t) d.append(el('p', 'tx', t)); d.append(p);
+  if (pkErr) d.append(el('p', 'err', pkErr)); d.append(pkButtons()); return d;
+}
+const pkImg = {}; // kept between redraws, so the artwork never flashes
+function pkArt(w) { const u = (pk.now.wide || pk.now.img) + '?w=' + w; if (!pkImg[w] || pkImg[w].src !== u) { const im = pkImg[w] = el('img', 'a'); im.alt = ''; im.style.background = `url("${encodeURI(pk.now.img)}?w=180") center/cover`; im.src = u; } return pkImg[w]; }
+function drawPick() {
+  const c = $('pickCard'), f = $('pick'); c.textContent = ''; c.hidden = !pk || !!$('find').value.trim(); if (!pk) { f.hidden = true; return; }
+  const k = el('div', 'pick'); k.setAttribute('role', 'group'); k.setAttribute('aria-label', 'PS Plus pick, ' + pk.now.name); k.append(pkArt(1080), pkBits(false)); k.onclick = pickOpen; c.append(k);
+  if (f.hidden) return;
+  const top = f.scrollTop, x = el('button', 'round'); x.setAttribute('aria-label', 'Close'); x.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></svg>'; x.onclick = () => { f.hidden = true; }; f.textContent = ''; f.append(pkArt(1600), x, pkBits(true)); f.scrollTop = top;
+}
+function pickOpen() { if (!pk) return; close(); tab(2); $('pick').hidden = false; drawPick(); $('pick').scrollTop = 0; pickInfo(); }
+async function pickInfo() {
+  if (!pk || infos[pk.now.id]) return; const id = pk.now.id;
+  try { const r = JSON.parse(await call('info', id)), i = { at: Date.now(), type: r.type, text: r.text, gb: r.gb, on: r.on, hours: r.hours, tint: await colourOf(r.cover) }; infos[id] = i; if (!r.again) store.set('infos2', infos); }
+  catch { infos[id] = { at: 0, text: '', hours: null }; } // tried again the next time the app opens
+  if (pk && pk.now.id === id) drawPick();
+}
+async function pickDo(what) {
+  if (pkBusy || !pk) return; pkBusy = what; pkErr = ''; drawPick();
+  try { pk = JSON.parse(await call('pickDo', { do: what, id: pk.now.id })); store.set('pick', pk); } catch (e) { pkErr = e.message; if (/changed/.test(pkErr)) loadPick(); }
+  pkBusy = ''; drawPick(); pickInfo();
+}
+async function loadPick() { try { const n = JSON.parse(await call('pickNow')); if (pkBusy) return; pk = n; store.set('pick', pk); drawPick(); } catch {} pickInfo(); }
 
 // ---------- PS Plus ----------
 let plus = store.get('plus'), plusBusy = false;
@@ -351,7 +387,7 @@ function drawPlus() {
   v.append(h1); if (end) v.append(end); v.append(t1, h2, t2, none, el('div', 'foot', `Checked game by game in the Ukrainian store on ${day(plus.at)}. Hours from HowLongToBeat, through Deku Deals.`));
   filter = () => {
     const q = $('find').value.trim().toLowerCase(), pick = (L, t) => { let n = 0; L.forEach((g, k) => { const on = g[1].toLowerCase().includes(q); t.children[k].hidden = !on; n += on; }); return n; }, a = pick(plus.month, t1), b = pick(plus.extra, t2);
-    h1.hidden = t1.hidden = !a; if (end) end.hidden = !a; h2.hidden = t2.hidden = !b; c.textContent = b + (b === 1 ? ' game' : ' games'); none.hidden = !!(a + b);
+    $('pickCard').hidden = !pk || !!q; h1.hidden = t1.hidden = !a; if (end) end.hidden = !a; h2.hidden = t2.hidden = !b; c.textContent = b + (b === 1 ? ' game' : ' games'); none.hidden = !!(a + b);
   };
   filter();
 }
@@ -368,7 +404,7 @@ async function loadPlus() {
 }
 const NAV = document.querySelector('nav');
 const VIEWS = ['games', 'played', 'psplus']; let at = 0;
-function tab(n) { at = n; NAV.style.setProperty('--x', n); VIEWS.forEach((v, i) => { $(v).hidden = i !== n; $('tab' + i).classList.toggle('sel', i === n); }); if (n === 1) loadLib(); if (n === 2) loadPlus(); }
+function tab(n) { at = n; NAV.style.setProperty('--x', n); VIEWS.forEach((v, i) => { $(v).hidden = i !== n; $('tab' + i).classList.toggle('sel', i === n); }); if (n === 1) loadLib(); if (n === 2) { loadPlus(); pickInfo(); } }
 VIEWS.forEach((v, i) => { $('tab' + i).onclick = () => at !== i ? tab(i) : $(v).scrollTo({ top: 0, behavior: 'smooth' }); });
 { // hold the glass and slide it, like the system tab bar
   let x0 = null, moved = false; const spot = e => { const r = NAV.getBoundingClientRect(); return Math.min(2, Math.max(0, (e.clientX - r.left - r.width / 6) / (r.width / 3))); };
@@ -380,5 +416,5 @@ VIEWS.forEach((v, i) => { $('tab' + i).onclick = () => at !== i ? tab(i) : $(v).
 }
 for (const v of document.querySelectorAll('.view')) v.addEventListener('scroll', () => { const s = Math.min(1, Math.max(0, v.scrollTop / 64)); v.style.setProperty('--s', s.toFixed(3)); v.classList.toggle('gone', s === 1); }, { passive: true }); // the title and + blur away while scrolling
 $('plus').onclick = () => link ? addSheet() : setup();
-let last = Date.now(); document.addEventListener('visibilitychange', () => { if (document.hidden || !link) return; dlCall().catch(() => drawDl()); if (Date.now() - last > 600000) { last = Date.now(); load(); } });
-draw(); drawDl(); drawPlayed(); drawPlus(); pushCard(); if (link) dlCall().catch(() => {}); load().then(openGame); if (link) pushCheck();
+let last = Date.now(); document.addEventListener('visibilitychange', () => { if (document.hidden || !link) return; dlCall().catch(() => drawDl()); if (Date.now() - last > 600000) { last = Date.now(); load(); loadPick(); } });
+draw(); drawDl(); drawPlayed(); drawPlus(); drawPick(); pushCard(); if (link) dlCall().catch(() => {}); if (goTo === 'pick' && link) { load(); openGame(); } else { load().then(openGame); if (link) loadPick(); } if (link) pushCheck();
