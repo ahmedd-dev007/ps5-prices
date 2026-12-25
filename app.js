@@ -220,6 +220,7 @@ function tabKey(m){
  return ['plus',S.plusSort,PLUS.extra.length,Object.keys(SCORE).length].join(';');
 }
 function render(force,keep){unmenu();if(S.mode!=='plus')PV=false;const deep=PV,v=S.mode+(S.mode==='library'?S.arrange:S.plusSort),key=tabKey(S.mode);
+ const cameFrom=document.querySelector('#view .tab.active')?.id.slice(4),moved=cameFrom&&cameFrom!==S.mode;if(moved)lighten(cameFrom);
  for(const m of['wishlist','library','plus']){const p=$('#tab-'+m),on=m===S.mode;p.classList.toggle('active',on);p.classList.toggle('before',TABS.findIndex(t=>t[0]===m)<TABS.findIndex(t=>t[0]===S.mode));p.inert=!on;p.setAttribute('aria-hidden',on?'false':'true')}
  const pane=tabEl();
  if(force===true||force===S.mode||key!==drawn[S.mode]){
@@ -230,6 +231,7 @@ function render(force,keep){unmenu();if(S.mode!=='plus')PV=false;const deep=PV,v
   pane.querySelectorAll('.rail').forEach(r=>{if(r.id!=='car'&&r.id!=='dock')fill(r)});
  }else if(S.mode==='plus'){const pkK=pickKey();if(pkK!==lastPick){lastPick=pkK;const pw=$('#tab-plus #pw');if(pw)pw.innerHTML=pickCard()}}
  else if(S.mode==='wishlist'&&$('#tab-wishlist')._w!==S.w&&WISH[S.w]){const g=WISH[S.w];$('#tab-wishlist .wi').innerHTML=wishInfo(g);$('#tab-wishlist')._w=S.w;document.querySelectorAll('#pick [data-w]').forEach(b=>b.setAttribute('aria-selected',+b.dataset.w===S.w));placePickBlob(S.w)}
+ {const g=pane.querySelector('.page');if(g)atTop(g)}if(moved){lighten(S.mode);unlighten(S.mode)}
  document.body.classList.toggle('deep',deep);
  if(PV){pickFull();$('#detail').dataset.g=-1;const p=pick();if(p){if(!SEEN.has(p.art)&&p.icon)art(p.icon,true,true);art(p.art,false)}}
  else{$('#detail').dataset.g=-1;$('#detail').dataset.k='';if(S.mode==='wishlist'&&WISH[S.w])art(WISH[S.w].art,false);else if(S.mode==='plus')art((pick()||{}).art||PLUS.month[0]?.img+'?w=600',true);else if(S.mode==='library'&&LIB.length){if(S.arrange===0||S.arrange===3)focus!=null&&LIB[focus]&&art(LIB[focus].art,false);else art(LIB[order()[0]].art,true)}if(S.mode==='library'&&S.open>=0&&LIB[S.open]&&!document.body.classList.contains('sheet'))libSheet(S.open)}
@@ -506,6 +508,19 @@ function initPickScrub(){
  bar.addEventListener('pointercancel',end);
  bar.addEventListener('click',e=>{if(Date.now()-lastClickSuppress<350){e.stopPropagation();e.preventDefault()}},true);
 }
+
+/* ---- changing tabs moves only what is on the screen ---- */
+let lightN=0;
+/** Rows outside the screen are left out. Covers keep their pictures; nothing is unloaded. */
+function lighten(m){const p=$('#tab-'+m),pg=p?.querySelector('.page');if(!pg)return;const h=innerHeight,L=[...pg.querySelectorAll('.shelf,.cell')].map(e=>[e,e.getBoundingClientRect()]);
+ for(const[e,r]of L)e.classList.toggle('away',r.height>0&&(r.bottom<-40||r.top>h+40))}
+/** Back again, a few rows at a time, the nearest first. */
+function unlighten(m,now){const p=$('#tab-'+m);if(!p)return;const L=[...p.querySelectorAll('.away')],me=++lightN;if(now)return L.forEach(e=>e.classList.remove('away'));if(!L.length)return;
+ const h=innerHeight,near=e=>{const r=e.getBoundingClientRect();return Math.min(Math.abs(r.top-h),Math.abs(r.bottom))},Q=L.map(e=>[near(e),e]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+ const step=()=>{if(me!==lightN||S.mode!==m)return;Q.splice(0,3).forEach(e=>e.classList.remove('away'));if(Q.length)setTimeout(step,16)};setTimeout(step,440)}
+for(const t of['pointerdown','wheel'])document.addEventListener(t,e=>{if(e.target.closest?.('#view .tab.active'))unlighten(S.mode,true)},{capture:true,passive:true});
+const atTop=p=>p.classList.toggle('top',p.scrollTop<3);
+document.addEventListener('scroll',e=>{const p=e.target;if(p.classList?.contains('page')){atTop(p);if(p.closest('.tab.active')?.querySelector('.away'))unlighten(S.mode,true)}},{capture:true,passive:true});
 
 /* ---- real data ---- */
 window.lenses=()=>{};
