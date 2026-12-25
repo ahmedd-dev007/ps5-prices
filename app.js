@@ -86,14 +86,14 @@ const setQ=ids=>{NEXT=ids.map(i=>NEXT.find(x=>x.id==i)).filter(Boolean);keepMine
 const pick=()=>pk?G(pk.now.id):null;
 const pickBits=p=>`${lg(p)}<p>${esc(short(p.brief)||'')}</p><p style="margin-top:8px"><b style="font-weight:600">${p.score} on Metacritic</b>${p.hours?`<span class="dim">. ${esc(toFinish(p.hours))}</span>`:''}</p><div class="two"><button class="glass pill press" data-pknext>${inQ(p.id)||pk.next?'In Play next':pkBusy==='next'?'Adding...':'Play next'}</button><button class="glass pill press" data-another>${pkBusy==='another'?'Choosing...':'Show another'}</button></div>`;
 const pickCard=()=>{const p=pick();if(!p)return'';return `<div class="pick" id="pc" role="group" aria-label="PS Plus pick, ${esc(p.name)}"><img class="a" src="${p.art}" alt="" style="object-position:50% 30%"><div class="in">${pickBits(p)}</div></div>`};
-function pickFull(){const p=pick();if(!p){PV=false;return}loadInfo(p.id);const i=infos[p.id];$('#detail').innerHTML=`<button id="back" class="glass pill" aria-label="Back"><svg width="12" height="20" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2L2 10l8 8"/></svg></button><div class="stage" style="font-size:17px;padding-bottom:40px"><div class="fullp">${lg(p)}${factsGrid(p,i)}${p.brief?`<p class="psdesc" style="margin-top:12px">${esc(short(p.brief))}</p>`:''}<div class="two"><button class="glass pill press" data-pknext>${inQ(p.id)||pk.next?'In Play next':pkBusy==='next'?'Adding...':'Play next'}</button><button class="glass pill press" data-another>${pkBusy==='another'?'Choosing...':'Show another'}</button></div></div></div>`}
+function pickFull(){const p=pick();if(!p){PV=false;return}loadInfo(p.id);const i=infos[p.id],txt=short(p.brief||'');$('#detail').innerHTML=`<button id="back" class="glass pill" aria-label="Back"><svg width="12" height="20" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2L2 10l8 8"/></svg></button><div class="stage" style="font-size:17px;padding-bottom:40px"><div class="fullp">${lg(p)}${factsGrid(p,i)}<div class="psdesc-wrap${txt?' open':''}" data-fdesc="${p.id}" data-short="1"><div><p class="psdesc" style="margin-top:12px">${esc(txt)}</p></div></div><div class="two"><button class="glass pill press" data-pknext>${inQ(p.id)||pk.next?'In Play next':pkBusy==='next'?'Adding...':'Play next'}</button><button class="glass pill press" data-another>${pkBusy==='another'?'Choosing...':'Show another'}</button></div></div></div>`}
 const nextRail=()=>{const q=Q();return `<section class="shelf" style="margin-top:22px"><h2>Play next</h2>${q.length?`<div class="rail pn">${q.map((g,i)=>i?`<button class="sq press" data-q="${g.id}"><span style="position:relative;display:block">${g.plus?MARK:''}<img class="c" src="${g.icon}" alt=""></span><span class="nm">${esc(g.name)}</span></button>`:`<button class="first press" data-q="${g.id}"><div>${g.plus?MARK:''}<img class="a" decoding="async" data-s="${g.art}" alt="">${lg(g,'l')}</div><span class="nm">${esc(g.name)}</span></button>`).join('')}</div>`:`<div class="glass none"><b style="font-weight:600">Nothing lined up yet</b><p class="dim">Tap Play next on any PS Plus game and it waits for you here.</p><button class="full press" data-m="plus">Browse PS Plus</button></div>`}</section>`};
 const strip=()=>{const q=Q();return `<button id="strip" class="glass press ${S.arrange===3?'small':''}" ${q.length?'data-q=""':'data-m="plus"'}>${q.length?`<span class="fan">${q.slice(0,3).map((g,i)=>`<img src="${g.icon}" alt="" style="z-index:${3-i}">`).join('')}</span><span class="t"><small>Play next</small><b>${esc(q[0].name)}</b></span>${q.length>1?`<span class="dim">${q.length-1} more</span>`:''}`:`<span class="t" style="padding-left:8px"><small>Play next</small><b>Choose something from PS Plus</b></span>`}<svg width="8" height="14" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.500 1.500L7 7l-5.500 5.500"/></svg></button>`};
 function qSheet(id){const q=Q();if(!q.length)return shut();const g=q.find(x=>x.id==id)||q[0],i=q.indexOf(g);qsel=g.id;const y=document.body.classList.contains('sheet')?$('#rows').scrollTop:0;
  sheet('Play next',`<div class="qhero">${g.plus?MARK:''}<img class="a" decoding="async" src="${g.art}" alt="">${lg(g,'l')}</div><div class="qname">${esc(g.name)}</div><p class="dim" style="font-size:15px">${[g.score?g.score+' on Metacritic':'',g.hours?toFinish(g.hours).toLowerCase():''].filter(Boolean).join(', ')||'Included in your PS Plus'}</p><div class="acts">${i?'<button data-qa="front">Move to front</button>':''}<button data-qa="start">Started</button><button data-qa="out">Remove</button></div>${q.length>1?`<div class="qg">${q.map(x=>`<button class="qc" data-qs="${x.id}" aria-pressed="${x===g}" aria-label="${esc(x.name)}">${x.plus?MARK:''}<img src="${x.icon}" alt=""></button>`).join('')}</div><p class="dim" style="font-size:14px;margin-top:14px;text-align:center">Hold a cover and drag it to change the order</p>`:''}`,'',true);$('#rows').scrollTop=y}
 function qAct(a){const id=qsel,g=G(id),rest=NEXT.map(x=>x.id).filter(x=>x!=id);tapped(a==='front'?'front':a==='out'?'remove':'start',id,g);if(a==='front')setQ([id,...rest]);else{if(a==='start')begun(g);setQ(rest);told(a==='out'?'Removed. It won’t be suggested again':'Moved to the games you’re playing')}
  rest.length||a==='front'?qSheet(a==='front'?id:null):shut()}
-function plusSheet(id){const g=G(id),on=inQ(g.id),i=infos[g.id];need([g.id]);loadInfo(g.id);sheet('PS Plus',`<div class="pshead"><img class="pscov" src="${g.icon}" alt=""><div class="qname">${esc(g.name)}</div><p class="dim" style="font-size:14px;margin-top:2px">${g.end?'Free until '+new Date(g.end).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'Included in PS Plus'}</p></div>${factsGrid(g,i)}${i?.text?`<p class="psdesc">${esc(i.text)}</p>`:''}<button class="full press" data-add="${g.id}" data-sheet>${on?'In Play next':'Play next'}</button><button class="full press" data-dl="${g.id}">I’m downloading this</button>`,'',true);plusOpen=g.id}
+function plusSheet(id,fromEl){const g=G(id),on=inQ(g.id),i=infos[g.id];need([g.id]);loadInfo(g.id);const txt=i?.text||'';sheet('PS Plus',`<div class="pshead"><img class="pscov" src="${g.icon}" alt=""><div class="qname">${esc(g.name)}</div><p class="dim" style="font-size:14px;margin-top:2px">${g.end?'Free until '+new Date(g.end).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'Included in PS Plus'}</p></div>${factsGrid(g,i)}<div class="psdesc-wrap${txt?' open':''}" data-fdesc="${g.id}"><div><p class="psdesc">${esc(txt)}</p></div></div><button class="full press" data-add="${g.id}" data-sheet>${on?'In Play next':'Play next'}</button><button class="full press" data-dl="${g.id}">I’m downloading this</button>`,'',true,fromEl);plusOpen=g.id}
 let bt,plusOpen=null;
 const unban=()=>{clearTimeout(bt);$('#ban').style.transform='';$('#ban').classList.remove('on')};
 /* ---- one basket ---- */
@@ -122,18 +122,63 @@ function spin(r,o){const g=railGeom(r);if(!g)return;const c=r.scrollLeft+g.cw/2,
 function swell(r,o){const g=railGeom(r);if(!g)return;const c=r.scrollLeft+g.cw/2,m0=Math.max(0,Math.min(g.n-1,Math.round((c-g.x0)/(g.step||1))));const ch=r.children,lo=Math.max(0,m0-6),hi=Math.min(g.n-1,m0+6),pLo=r._pLo??0,pHi=r._pHi??(g.n-1);for(let n=pLo;n<=pHi;n++){if(n<lo||n>hi){const e=ch[n];if(e&&e._z){e._z=0;e.style.transform='';e.style.zIndex=''}}}for(let n=lo;n<=hi;n++){const e=ch[n],d=g.x0+n*g.step-c;const im=e.firstChild;if(im&&!im.src&&im.dataset.s&&Math.abs(d)<520)im.src=im.dataset.s;const a=Math.min(1,Math.abs(d)/150),k=Math.cos(a*Math.PI/2)**2,push=Math.sign(d)*Math.sin(a*Math.PI/2)*34;e._z=1;e.style.transform=`translate3d(${push.toFixed(1)}px,0,0) scale(${(1+.78*k).toFixed(3)})`;e.style.zIndex=Math.round(k*10)}r._pLo=lo;r._pHi=hi;const i=o[m0],f=$('#dockinfo'),g0=LIB[i];if(pickd(i,f))f.innerHTML=`${lg(g0)}<p>${line(g0)}</p>`}
 /* ---- one game ---- */
 const BACK=`<button id="back" class="glass pill" aria-label="Back"><svg width="12" height="20" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2L2 10l8 8"/></svg></button>`;
-function detail(){const g=LIB[S.open];if(!g)return;need([g.id]);const head=`<div class="dcover-wrap"><img class="dcover lc" src="${g.icon}" alt="${esc(g.name)}"></div><div class="dhead"><h1 class="dtitle">${esc(g.name)}</h1><p class="dim" style="font-size:16px;margin-top:6px">${g.s<60?line(g):`${hoursOf(g)} played · Last played ${ago(g.ago).toLowerCase()}`}</p></div>`;
- if(!g.of)return $('#detail').innerHTML=`${BACK}<div class="page dpage">${head}${FIN(g)}</div>`;
- const T=trophies(g),n=T.find(t=>!t.ok&&t.m!=='p');loadCups(g);
- $('#detail').innerHTML=`${BACK}<div class="page dpage">${head}<div class="glass tp"><div class="n">${g.got}<small class="dim"> of ${g.of} trophies</small></div><div class="prog"><i style="width:${g.got/g.of*100}%"></i></div><div class="grades">${Object.keys(METAL).map(m=>`<span>${cup(m)}${g.e['pgsb'.indexOf(m)]}<small class="dim" style="font-size:14px;font-weight:500;margin-left:-3px">of ${g.d['pgsb'.indexOf(m)]}</small></span>`).join('')}</div>${T.length||g.got===g.of?`<div class="next">${n?`${cup(n.m,28)}<div><b>Next: ${esc(n.n)}</b><small>${esc(n.d)}. ${n.r}% of players have it</small></div>`:`${cup('p',28)}<div><b>Platinum earned</b><small>You have every trophy in this game</small></div>`}</div>`:''}${T.length?'<button class="full press" id="all">All trophies</button>':''}</div>${FIN(g)}</div>`}
-/* ---- sheet ---- */
-function sheet(t,rows,foot='',tall=false){document.body.classList.toggle('tall',tall);$('#foot').innerHTML=foot;$('#st').textContent=t;$('#rows').innerHTML=rows;$('#rows').scrollTop=0;document.body.classList.add('sheet');lenses()}
-const shut=()=>{document.body.classList.remove('sheet','tall');$('#sheet').style.transform=''};
-const allT=()=>{const T=trophies(LIB[S.open]);sheet('Trophies',[...T.filter(t=>!t.ok),...T.filter(t=>t.ok)].map(t=>`<div class="row ${t.ok?'':'no'}">${cup(t.m,24)}<div><b>${esc(t.n)}</b><small>${esc(t.d)}</small></div><em class="${t.ok?'good':'dim'}" style="font-size:14px">${t.ok?'Earned':t.r+'%'}</em></div>`).join(''))};
+function detail(){if(S.open>=0&&LIB[S.open])libSheet(S.open)}
+/* ---- sheet with cover-expanding FLIP transition ---- */
+let sheetOrigin=null,sheetCloseT=0;
+function sheet(t,rows,foot='',tall=false,fromEl=null){
+ clearTimeout(sheetCloseT);
+ const sh=$('#sheet'),rw=$('#rows'),wasOpen=document.body.classList.contains('sheet');
+ sh.classList.remove('morph-open','morph-close');
+ document.body.classList.toggle('tall',tall);$('#foot').innerHTML=foot;$('#st').textContent=t;rw.innerHTML=rows;rw.scrollTop=0;
+ const srcEl=fromEl?(fromEl.querySelector?.('img')||fromEl):null;
+ const rect=srcEl&&!wasOpen?srcEl.getBoundingClientRect():null;
+ if(rect&&rect.width>20&&rect.height>20){
+  sheetOrigin=rect;
+  sh.style.transition='none';sh.style.transform='none';sh.style.opacity='0';sh.style.borderRadius='38px';
+  document.body.classList.add('sheet');
+  const dst=sh.getBoundingClientRect();
+  const dx=(rect.left+rect.width/2)-(dst.left+dst.width/2),dy=(rect.top+rect.height/2)-(dst.top+dst.height/2);
+  const sx=Math.max(0.18,Math.min(0.95,rect.width/Math.max(1,dst.width))),sy=Math.max(0.14,Math.min(0.95,rect.height/Math.max(1,dst.height)));
+  rw.classList.remove('card-in');rw.classList.add('card-fade');
+  sh.style.transform=`translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
+  sh.style.borderRadius='32px';sh.style.opacity='0.35';
+  void sh.offsetWidth;
+  sh.style.transition='';sh.classList.add('morph-open');
+  sh.style.transform='none';sh.style.borderRadius='38px';sh.style.opacity='1';
+  rw.classList.remove('card-fade');rw.classList.add('card-in');
+  sheetCloseT=setTimeout(()=>{sh.classList.remove('morph-open');sh.style.transform='';sh.style.opacity='';sh.style.borderRadius='';rw.classList.remove('card-in')},450);
+ }else{
+  if(!wasOpen)sheetOrigin=null;
+  sh.style.transition='';sh.style.transform='';sh.style.opacity='';sh.style.borderRadius='';rw.classList.remove('card-fade','card-in');
+  document.body.classList.add('sheet');
+ }
+ lenses();
+}
+function shut(dragged=false){
+ clearTimeout(sheetCloseT);
+ const sh=$('#sheet'),rw=$('#rows'),wasSheet=document.body.classList.contains('sheet');
+ if(wasSheet&&S.open>=0){send({open:-1})}
+ const rect=!dragged&&wasSheet?sheetOrigin:null;
+ sheetOrigin=null;
+ if(rect){
+  const dst=sh.getBoundingClientRect();
+  const dx=(rect.left+rect.width/2)-(dst.left+dst.width/2),dy=(rect.top+rect.height/2)-(dst.top+dst.height/2);
+  const sx=Math.max(0.18,Math.min(0.95,rect.width/Math.max(1,dst.width))),sy=Math.max(0.14,Math.min(0.95,rect.height/Math.max(1,dst.height)));
+  sh.classList.remove('morph-open');sh.classList.add('morph-close');
+  sh.style.transform=`translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
+  sh.style.opacity='0';sh.style.borderRadius='32px';
+  document.body.classList.remove('sheet','tall');
+  sheetCloseT=setTimeout(()=>{sh.classList.remove('morph-close');sh.style.transform='';sh.style.opacity='';sh.style.borderRadius='';rw.classList.remove('card-fade','card-in')},310);
+ }else{
+  sh.classList.remove('morph-open','morph-close');sh.style.transform='';sh.style.opacity='';sh.style.borderRadius='';rw.classList.remove('card-fade','card-in');
+  document.body.classList.remove('sheet','tall');
+ }
+}
+const allT=()=>{const g=LIB[S.open];if(!g)return;const T=trophies(g);sheet('Trophies',`<button class="glass pill press tback-btn" id="tback">← Back to ${esc(g.name)}</button>`+[...T.filter(t=>!t.ok),...T.filter(t=>t.ok)].map(t=>`<div class="row ${t.ok?'':'no'}">${cup(t.m,24)}<div><b>${esc(t.n)}</b><small>${esc(t.d)}</small></div><em class="${t.ok?'good':'dim'}" style="font-size:14px">${t.ok?'Earned':t.r+'%'}</em></div>`).join(''),'',true)};
 const allR=()=>sheet('Other regions',WISH[S.w].rows.filter(r=>r.c!=='fr-FR').map(r=>`<div class="row reg"><div><b>${REGION[r.c]||r.c}</b><small>${esc(r.t)}${r.o?`, <span class="good">${r.o}% off</span>`:''}</small></div><em style="font-weight:600">${usd(r.u)}</em></div>`).join(''));
 /* ---- wishlist ---- */
 function wish(){const v=$('#tab-wishlist'),dots='<svg width="20" height="6" fill="#fff" aria-hidden="true"><circle cx="3" cy="3" r="2.200"/><circle cx="10" cy="3" r="2.200"/><circle cx="17" cy="3" r="2.200"/></svg>',more=`<button id="more" class="glass pill round" aria-label="More">${dots}</button>`,g=WISH[S.w];
- v.dataset.w=S.w;
+ v._w=S.w;
  if(!g)return v.innerHTML=`<h1 style="position:absolute;top:58px">Wishlist</h1>${more}<div class="stage"><h2 style="padding:0;font-size:30px">Your wishlist is empty</h2><p class="dim" style="margin:10px 0 18px;font-size:17px">Add a game to see its price in every region.</p><button class="full press" data-addgame>Add a game</button></div>`;
  art(g.art);need(WISH.map(x=>x.id));
  v.innerHTML=`<h1 style="position:absolute;top:58px">Wishlist</h1>${WISH.length>1?'<button id="together" class="glass pill">Buy together</button>':''}${more}<div class="stage" id="ws"><div class="wi">${wishInfo(g)}</div>
@@ -166,7 +211,7 @@ function tabKey(m){
  if(m==='wishlist')return ['wishlist',WISH.map(g=>g.id+':'+(g.bell?1:0)+':'+(g.rows[0]?.t||'')+':'+(g.logo?1:0)).join('|')].join(';');
  return ['plus',S.plusSort,PLUS.extra.length,Object.keys(SCORE).length].join(';');
 }
-function render(force,keep){unmenu();if(S.mode!=='plus')PV=false;const deep=S.mode==='library'&&S.open>=0||PV,v=S.mode+(S.mode==='library'?S.arrange:S.plusSort),key=tabKey(S.mode);
+function render(force,keep){unmenu();if(S.mode!=='plus')PV=false;const deep=PV,v=S.mode+(S.mode==='library'?S.arrange:S.plusSort),key=tabKey(S.mode);
  for(const m of['wishlist','library','plus']){const p=$('#tab-'+m),on=m===S.mode;p.hidden=!on;p.inert=!on;p.setAttribute('aria-hidden',on?'false':'true')}
  const pane=tabEl();
  if(force===true||force===S.mode||key!==drawn[S.mode]){
@@ -176,13 +221,12 @@ function render(force,keep){unmenu();if(S.mode!=='plus')PV=false;const deep=S.mo
   if(S.mode==='plus')lastPick=pickKey();
   pane.querySelectorAll('.rail').forEach(r=>{if(r.id!=='car'&&r.id!=='dock')fill(r)});
  }else if(S.mode==='plus'){const pkK=pickKey();if(pkK!==lastPick){lastPick=pkK;const pw=$('#tab-plus #pw');if(pw)pw.innerHTML=pickCard()}}
- else if(S.mode==='wishlist'&&+$('#tab-wishlist').dataset.w!==S.w&&WISH[S.w]){const g=WISH[S.w];$('#tab-wishlist .wi').innerHTML=wishInfo(g);$('#tab-wishlist').dataset.w=S.w;document.querySelectorAll('#pick [data-w]').forEach(b=>b.setAttribute('aria-selected',+b.dataset.w===S.w));placePickBlob(S.w)}
+ else if(S.mode==='wishlist'&&$('#tab-wishlist')._w!==S.w&&WISH[S.w]){const g=WISH[S.w];$('#tab-wishlist .wi').innerHTML=wishInfo(g);$('#tab-wishlist')._w=S.w;document.querySelectorAll('#pick [data-w]').forEach(b=>b.setAttribute('aria-selected',+b.dataset.w===S.w));placePickBlob(S.w)}
  document.body.classList.toggle('deep',deep);
  if(PV){pickFull();$('#detail').dataset.g=-1;const p=pick();if(p){if(!SEEN.has(p.art)&&p.icon)art(p.icon,true,true);art(p.art,false)}}
- else if(deep){const g=LIB[S.open];if(g){const dk=detailKey(g);if(+$('#detail').dataset.g!==S.open||$('#detail').dataset.k!==dk||!$('#detail').innerHTML){$('#detail').dataset.g=S.open;$('#detail').dataset.k=dk;detail()}art(g.icon,true,true)}}
- else{$('#detail').dataset.g=-1;$('#detail').dataset.k='';if(S.mode==='wishlist'&&WISH[S.w])art(WISH[S.w].art,false);else if(S.mode==='plus')art((pick()||{}).art||PLUS.month[0]?.img+'?w=600',true);else if(S.mode==='library'&&LIB.length){if(S.arrange===0||S.arrange===3)focus!=null&&LIB[focus]&&art(LIB[focus].art,false);else art(LIB[order()[0]].art,true)}}
+ else{$('#detail').dataset.g=-1;$('#detail').dataset.k='';if(S.mode==='wishlist'&&WISH[S.w])art(WISH[S.w].art,false);else if(S.mode==='plus')art((pick()||{}).art||PLUS.month[0]?.img+'?w=600',true);else if(S.mode==='library'&&LIB.length){if(S.arrange===0||S.arrange===3)focus!=null&&LIB[focus]&&art(LIB[focus].art,false);else art(LIB[order()[0]].art,true)}if(S.mode==='library'&&S.open>=0&&LIB[S.open]&&!document.body.classList.contains('sheet'))libSheet(S.open)}
  $$('#tabs button').forEach((b,i)=>{const on=b.dataset.m===S.mode;on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');if(on&&!$('#tabs').classList.contains('scrub'))$('#tabs .blob').style.transform=`translateX(${i*100}%)`});lenses()}
-const openG=i=>{focus=i;shut();send({open:i});render()},back=()=>{shut();if(PV){PV=false;savePlace()}else send({open:-1});render()};
+const openG=(i,el)=>{if(i==null||!LIB[i])return;focus=i;send({open:i});libSheet(i,el)},back=()=>{if(PV){PV=false;savePlace();render()}else shut()};
 /* ---- touch, mouse and trackpad ---- */
 let P=null,moved=false;
 document.addEventListener('pointerdown',e=>{moved=false;if(e.button||e.target.closest('#tabs,#pick'))return;const t=e.target;P={at:e.timeStamp,x:e.clientX,y:e.clientY,t,mouse:e.pointerType==='mouse',id:e.pointerId,v:0,lx:e.clientX,ly:e.clientY,lt:e.timeStamp,rail:t.closest('.rail'),page:t.closest('.page,#rows'),grab:t.closest('#grab')&&!t.closest('#shut')};P.sl=P.rail?.scrollLeft;P.st=P.page?.scrollTop;
@@ -200,7 +244,7 @@ function up(e){if(!P)return;clearTimeout(P.hold);const p=P,dx=e.clientX-p.x,dy=e
  if(p.held==='q'){p.qc.classList.remove('lift');p.qc.style.transform='';const ids=$$('.qc').map(x=>x.dataset.qs);const was=NEXT.map(x=>x.id);if(ids.join()!==was.join()){setQ(ids);sendOrder(was,ids)}qSheet(p.qc.dataset.qs);return}
  if(p.ban&&p.ax){dy<-18?unban():$('#ban').style.transform='';return}
  if(p.held){$('#gp')?.classList.remove('holding');$$('#gp .cell').forEach(c=>{c.style.zIndex='';c.children[0].style.transform=''});return}
- if(p.grab){$('#sheet').style.transition='';dy>90?shut():$('#sheet').style.transform='';return}
+ if(p.grab){$('#sheet').style.transition='';dy>90?shut(true):$('#sheet').style.transform='';return}
  if(p.mouse&&p.ax==='x'&&p.rail){const r=p.rail,lim=r.id==='car'?r.children[0].offsetWidth*.45:r.id==='dock'?190:480,to=r.scrollLeft+Math.max(-lim,Math.min(lim,p.v*190));if('snap'in r.dataset&&r.id!=='month'){const c=to+r.clientWidth/2;let b=0,m=1e9;[...r.children].forEach((x,i)=>{const d=Math.abs(x.offsetLeft+x.offsetWidth/2-c);if(d<m){m=d;b=i}});centre(r,b,true)}else r.scrollTo({left:to,behavior:'smooth'});let done=0;const free=()=>{if(!done++)r.classList.remove('drag')};r.addEventListener('scrollend',free,{once:true});setTimeout(free,600);return}
  if(p.mouse&&p.ax==='y'&&p.page){p.page.classList.remove('drag');p.page.scrollBy({top:p.v*190,behavior:'smooth'});return}
  if(p.ax==='x'&&!p.rail&&Math.abs(dx)>50){if(S.mode==='wishlist'&&p.t.closest('#ws,#view')&&!p.t.closest('#sheet')){const n=S.w+(dx<0?1:-1);if(n>=0&&n<WISH.length){swapWish(n)}}else if((PV||S.mode==='library'&&S.open>=0)&&dx>70&&!p.t.closest('#sheet'))back();else if(S.mode==='library'&&S.arrange===3&&S.open<0){const r=$('#dock'),n=mid(r)+(dx<0?1:-1);centre(r,n,true)}}}
@@ -219,7 +263,7 @@ document.addEventListener('click',e=>{if(moved){moved=false;e.preventDefault();r
  else if(b=q('[data-q]'))qSheet(b.dataset.q);
  else if(b=q('[data-qs]'))qSheet(b.dataset.qs);
  else if(b=q('[data-qa]'))qAct(b.dataset.qa);
- else if(b=q('[data-p]'))plusSheet(b.dataset.p);
+ else if(b=q('[data-p]'))plusSheet(b.dataset.p,b);
  else if(q('#together')){B={sel:new Set([S.w]),reg:null,list:false};basket()}
  else if(b=q('[data-b]')){const i=+b.dataset.b;B.sel.has(i)?B.sel.delete(i):B.sel.add(i);basket()}
  else if(q('[data-blist]')){B.list=true;basket()}
@@ -231,10 +275,10 @@ document.addEventListener('click',e=>{if(moved){moved=false;e.preventDefault();r
  else if(b=q('#ps'))menu(b,PSORT.map(p=>`<button role="menuitemradio" aria-checked="${p[0]===S.plusSort}" data-ps="${p[0]}">${p[1]}${CHECK}</button>`).join(''),true);
  else if(b=q('[data-m]')){send({mode:b.dataset.m,open:-1});render()}
  else if(q('#sort')){sort=(sort+1)%3;focus=null;savePlace();render()}
- else if(b=q('[data-o]'))openG(+b.dataset.o);
- else if(b=q('[data-c]')){const r=b.parentNode,i=[...r.children].indexOf(b);i===mid(r)?openG(+b.dataset.c):centre(r,i,true)}
- else if(q('#dockinfo'))openG(focus);else if(q('#back'))back();else if(q('#all'))allT();else if(q('#fin'))finish(LIB[S.open]);else if(q('#shut')||q('#scrim'))shut();
- else if(b=q('[data-w]')){swapWish(+b.dataset.w)}
+ else if(b=q('[data-o]'))openG(+b.dataset.o,b);
+ else if(b=q('[data-c]')){const r=b.parentNode,i=[...r.children].indexOf(b);i===mid(r)?openG(+b.dataset.c,b):centre(r,i,true)}
+ else if(q('#dockinfo'))openG(focus,$('#dock')?.children[mid($('#dock'))]||q('#dockinfo'));else if(q('#back'))back();else if(q('#all'))allT();else if(q('#tback'))libSheet(S.open);else if(q('#fin'))finish(LIB[S.open]);else if(q('#shut')||q('#scrim'))shut();
+ else if(b=q('#pick [data-w]')){swapWish(+b.dataset.w)}
  else if(q('#reg'))allR();});
 addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.contains('menu')?unmenu():document.body.classList.contains('sheet')?shut():(PV||S.open>=0)&&back()});
 /* ---- pictures: kept, fetched ahead of your finger, and shown at once when cached ---- */
@@ -276,7 +320,7 @@ let swapN=0;async function swapWish(n){const g=WISH[n];if(!g||n===S.w)return;S.w
  if(bgReady){art(g.art);await Promise.all([pause(135),Promise.race([readyPic(g.logo),pause(200)])])}
  else{await Promise.all([pause(135),Promise.race([Promise.all([bgEl?.decode?.().catch(()=>{}),readyPic(g.logo)]),pause(320)])]);if(me===swapN&&S.mode==='wishlist')art(g.art)}
  if(me!==swapN||S.mode!=='wishlist'||!$('#tab-wishlist .wi'))return;
- $('#tab-wishlist .wi').innerHTML=wishInfo(g);$('#tab-wishlist').dataset.w=n;
+ $('#tab-wishlist .wi').innerHTML=wishInfo(g);$('#tab-wishlist')._w=n;
  requestAnimationFrame(()=>requestAnimationFrame(()=>$('#tab-wishlist .wi')?.classList.remove('out')));nearWish()}
 /** Background cover caching: runs gently after the app settles so it never slows visible covers on launch. */
 let keptOnce=false;
@@ -438,19 +482,24 @@ async function post(){if(posting||!link)return;posting=true;while(outbox.length)
 function tapped(what,id,g){const t={do:what,id:String(id),n:g?.name||'',i:g?.img||''};outbox.push(t);store.set('outbox',outbox);mine.taps=[...(mine.taps||[]),{...t,t:Date.now()}];store.set('mine',mine);post()}
 const sendOrder=(was,ids)=>{const g=i=>G(i);[...ids].reverse().forEach(i=>tapped('front',i,g(i)))};
 function begun(g){const L=(store.get('begun')||[]).filter(x=>x.id!==g.id);L.unshift({id:g.id,name:g.name,icon:g.icon,art:g.art,logo:g.logo,l:Date.now()});store.set('begun',L.slice(0,20));build()}
-function factsGrid(g,i){const loading=!i,score=g.score?`${g.score} / 100`:'No score',h=i?.hours,s=h&&(h[0]||h[1]||h[2]||h[3]),time=s?hrs(s):loading?'Loading…':'—',size=i?.gb?`${i.gb>=10?Math.round(i.gb):i.gb.toFixed(1)} GB${i.on?' · '+i.on:''}`:loading?'Loading…':'—',type=i?.type?i.type:loading?'Loading…':'—';const cell=(k,v)=>`<div class="fcell"><small>${k}</small><b>${esc(v)}</b></div>`;return `<div class="fgrid">${cell('Metacritic',score)}${cell('Time to finish',time)}${cell('Size',size)}${cell('Type',type)}</div>`}
+function factVals(g,i){const loading=!i,score=g.score?`${g.score} / 100`:'No score',h=i?.hours,s=h&&(h[0]||h[1]||h[2]||h[3]),time=s?hrs(s):loading?null:'—',size=i?.gb?`${i.gb>=10?Math.round(i.gb):i.gb.toFixed(1)} GB${i.on?' · '+i.on:''}`:loading?null:'—',type=i?.type?i.type:loading?null:'—';return{score,time,size,type}}
+function factsGrid(g,i){const v=factVals(g,i),cell=(k,val,key,w)=>`<div class="fcell"><small>${k}</small><b${key?` data-fg="${key}"`:''}>${val!=null?esc(val):`<span class="skel" style="width:${w}%"></span>`}</b></div>`;return `<div class="fgrid" data-fid="${g.id}">${cell('Metacritic',v.score,'',60)}${cell('Time to finish',v.time,'time',64)}${cell('Size',v.size,'size',56)}${cell('Type',v.type,'type',78)}</div>`}
+function patchInfo(id){const g=G(id),i=infos[id];if(!g||!i)return;const v=factVals(g,i);document.querySelectorAll(`.fgrid[data-fid="${id}"]`).forEach(grid=>{for(const k of['time','size','type']){const b=grid.querySelector(`[data-fg="${k}"]`);if(!b)continue;const next=v[k]||'—';if(b.textContent!==next||b.querySelector('.skel')){b.innerHTML=`<span class="reveal">${esc(next)}</span>`}}});document.querySelectorAll(`.psdesc-wrap[data-fdesc="${id}"]`).forEach(wrap=>{const p=wrap.querySelector('.psdesc'),txt=wrap.dataset.short?short(i.text||''):(i.text||'');if(p&&txt){p.textContent=txt;requestAnimationFrame(()=>wrap.classList.add('open'))}})}
+function tpExtraHtml(g){const T=trophies(g),n=T.find(t=>!t.ok&&t.m!=='p');if(!T.length&&g.got!==g.of)return'';return `<div class="next">${n?`${cup(n.m,28)}<div><b>Next: ${esc(n.n)}</b><small>${esc(n.d)}. ${n.r}% of players have it</small></div>`:`${cup('p',28)}<div><b>Platinum earned</b><small>You have every trophy in this game</small></div>`}</div>${T.length?'<button class="full press" id="all">All trophies</button>':''}`}
+function patchCups(g){const wrap=$(`#tp-extra[data-cid="${g.id}"]`);if(!wrap)return;const html=tpExtraHtml(g);if(!html)return;const inner=wrap.firstElementChild;if(inner){inner.innerHTML=html;requestAnimationFrame(()=>wrap.classList.add('open'))}}
+function libSheet(idx,fromEl){const g=LIB[idx];if(!g)return;need([g.id]);const head=`<div class="pshead"><img class="pscov lc" src="${g.icon}" alt="${esc(g.name)}"><div class="qname">${esc(g.name)}</div><p class="dim" style="font-size:14.5px;margin-top:3px">${g.s<60?line(g):`${hoursOf(g)} played · Last played ${ago(g.ago).toLowerCase()}`}</p></div>`;let tp='';if(g.of){loadCups(g);const ex=tpExtraHtml(g);tp=`<div class="glass tp"><div class="n">${g.got}<small class="dim"> of ${g.of} trophies</small></div><div class="prog"><i style="width:${g.got/g.of*100}%"></i></div><div class="grades">${Object.keys(METAL).map(m=>`<span>${cup(m)}${g.e['pgsb'.indexOf(m)]}<small class="dim" style="font-size:14px;font-weight:500;margin-left:-3px">of ${g.d['pgsb'.indexOf(m)]}</small></span>`).join('')}</div><div class="tp-extra-wrap${ex?' open':''}" id="tp-extra" data-cid="${g.id}"><div>${ex}</div></div></div>`}sheet('Library',`${head}${tp}${FIN(g)}`,'',true,fromEl)}
 const pickKey=()=>{const p=pick();return p?[p.id,p.score,p.art,p.logo,p.brief,p.hours?.join(),inQ(p.id)||pk?.next?1:0,pkBusy].join('|'):''};
 const detailKey=g=>[g.id,Math.floor(g.s/60),g.got,g.of,g.fin?1:0,(CUPS[g.id]?.t||[]).length].join('|');
 let savedScroll=null,placeT=0;
 function savePlace(){if(!ready)return;clearTimeout(placeT);placeT=setTimeout(()=>{store.set('place',{mode:S.mode,openId:S.open>=0?LIB[S.open]?.id||null:null,focusId:focus!=null?LIB[focus]?.id||null:null,wishId:WISH[S.w]?.id||null,sort,pv:PV,scroll:{library:$('#tab-library .page')?.scrollTop||savedScroll?.library||0,plus:$('#tab-plus .page')?.scrollTop||savedScroll?.plus||0}})},120)}
 function savePlaceNow(){if(!ready)return;clearTimeout(placeT);store.set('place',{mode:S.mode,openId:S.open>=0?LIB[S.open]?.id||null:null,focusId:focus!=null?LIB[focus]?.id||null:null,wishId:WISH[S.w]?.id||null,sort,pv:PV,scroll:{library:$('#tab-library .page')?.scrollTop||savedScroll?.library||0,plus:$('#tab-plus .page')?.scrollTop||savedScroll?.plus||0}})}
-function finish(g){const on=!g.fin;g.fin=on;on?FINS.add(g.id):FINS.delete(g.id);mine.fin=[...FINS];tapped(on?'finish':'unfinish',g.id,null);drawn.library='';$('#detail').dataset.k='';detail();told(on?'Moved to Finished':'Back in Keep playing')}
+function finish(g){if(!g)return;const on=!g.fin;g.fin=on;on?FINS.add(g.id):FINS.delete(g.id);mine.fin=[...FINS];tapped(on?'finish':'unfinish',g.id,null);drawn.library='';const fb=$('#fin');if(fb)fb.textContent=on?'Move back to Keep playing':'Mark as finished';told(on?'Moved to Finished':'Back in Keep playing')}
 let redraw=0,dirtyTabs=new Set();
 function soon(what){if(what)(Array.isArray(what)?what:[what]).forEach(w=>dirtyTabs.add(w));else{dirtyTabs.add('library');dirtyTabs.add('wishlist');dirtyTabs.add('plus')}
  clearTimeout(redraw);redraw=setTimeout(()=>{if(P||document.body.classList.contains('sheet')||document.body.classList.contains('menu')||document.activeElement?.tagName==='INPUT')return soon([...dirtyTabs]);
  const d=[...dirtyTabs];dirtyTabs.clear();if(!d.length)return;
  for(const t of d)if(t==='library'||t==='wishlist'||t==='plus')drawn[t]='';
- if(S.open>=0&&LIB[S.open]&&d.includes('library')){const dk=detailKey(LIB[S.open]);if($('#detail').dataset.k!==dk){$('#detail').dataset.k=dk;detail()}}
+ if(S.open>=0&&LIB[S.open]&&d.includes('library')&&document.body.classList.contains('sheet')&&$('#st').textContent==='Library'){patchCups(LIB[S.open])}
  if(d.includes(S.mode))render(S.mode,true);
  else if(d.includes('pick')&&S.mode==='plus'){again()}
  },220)}
@@ -458,11 +507,11 @@ const wanted=new Set();let asking=false;
 /** Wide artwork and logos, six at a time, once for each game. */
 async function need(ids){for(const i of ids)if(/^\d+$/.test(i)&&!ARTS[i])wanted.add(String(i));if(asking||!link||!wanted.size)return;asking=true;
  while(wanted.size){const b=[...wanted].slice(0,6);b.forEach(i=>wanted.delete(i));try{const r=JSON.parse(await call('art',b));let changed=false;b.forEach(i=>{const nxt=r[i]||{w:'',l:''};if(JSON.stringify(ARTS[i])!==JSON.stringify(nxt)){ARTS[i]=nxt;changed=true}});if(changed){store.set('arts',ARTS);build();const hit=[];if(b.some(i=>WISH.some(g=>g.id===i)))hit.push('wishlist');if(b.some(i=>LIB.some(g=>g.id===i)))hit.push('library');if(pk&&b.includes(String(pk.now.id)))hit.push('pick');if(hit.length)soon(hit)}}catch{break}}asking=false}
-const infoAsked=new Set();async function loadInfo(id){id=String(id);if(infoAsked.has(id)||infos[id]?.at>Date.now()-2592e6||!link)return;infoAsked.add(id);try{const r=JSON.parse(await call('info',id));infos[id]={at:Date.now(),type:r.type,text:r.text,gb:r.gb,on:r.on,hours:r.hours};if(!r.again)store.set('infos2',infos);if(document.body.classList.contains('sheet')&&plusOpen===id&&$('#st').textContent==='PS Plus')plusSheet(id);else if(pk?.now.id===id){if(PV)pickFull();soon('pick')}}catch{infoAsked.delete(id)}}
+const infoAsked=new Set();async function loadInfo(id){id=String(id);if(infoAsked.has(id)||infos[id]?.at>Date.now()-2592e6||!link)return;infoAsked.add(id);try{const r=JSON.parse(await call('info',id));infos[id]={at:Date.now(),type:r.type,text:r.text,gb:r.gb,on:r.on,hours:r.hours};if(!r.again)store.set('infos2',infos);patchInfo(id);if(pk?.now.id===id&&!PV)soon('pick')}catch{infoAsked.delete(id)}}
 /* trophies of one game, asked for when you open it */
 let titles=null;const nameKey=s=>s.toLowerCase().replace(/\btroph(y|ies)( set)?\b/g,'').replace(/[™®©]/g,'').normalize('NFD').replace(/[^a-z0-9]/g,'');
 const trophies=g=>(CUPS[g.id]?.t||[]).map(t=>({m:t.k[0],n:t.n,d:t.x,r:t.r,ok:!!t.e,at:t.e})).sort((a,b)=>b.r-a.r);
-async function loadCups(g){if(!link||CUPS[g.id]?.got===g.got||loadCups.on===g.id)return;loadCups.on=g.id;try{titles=titles||JSON.parse(await call('cups')).games;const L=titles.filter(t=>nameKey(t.n)===nameKey(g.name)),t=L.find(t=>t.e===g.got)||L[0];if(t){const c=JSON.parse(await call('cups',{list:[{c:t.c,v:t.v}]})).cups[0];if(c.t){CUPS[g.id]={got:g.got,t:c.t.map(({k,n,x,r,e})=>({k,n,x,r,e}))};const k=Object.keys(CUPS);if(k.length>12)delete CUPS[k[0]];store.set('cups',CUPS);if(LIB[S.open]?.id===g.id)detail()}}}catch{}loadCups.on=null}
+async function loadCups(g){if(!link||CUPS[g.id]?.got===g.got||loadCups.on===g.id)return;loadCups.on=g.id;try{titles=titles||JSON.parse(await call('cups')).games;const L=titles.filter(t=>nameKey(t.n)===nameKey(g.name)),t=L.find(t=>t.e===g.got)||L[0];if(t){const c=JSON.parse(await call('cups',{list:[{c:t.c,v:t.v}]})).cups[0];if(c.t){CUPS[g.id]={got:g.got,t:c.t.map(({k,n,x,r,e})=>({k,n,x,r,e}))};const k=Object.keys(CUPS);if(k.length>12)delete CUPS[k[0]];store.set('cups',CUPS);if(LIB[S.open]?.id===g.id)patchCups(g)}}}catch{}loadCups.on=null}
 /* the pick */
 async function pickDo(what){if(pkBusy||!pk)return;pkBusy=what;again();try{pk=JSON.parse(await call('pickDo',{do:what,id:pk.now.id}));store.set('pick',pk);if(what==='next'){const g=G(pk.now.id);if(!inQ(g.id)){NEXT.push({id:g.id,n:g.name,i:g.img,p:true});keepMine()}told('Added to Play next')}}catch(e){told(e.message);if(/changed/.test(e.message))load()}pkBusy='';again();if(pk)loadInfo(pk.now.id)}
 const again=()=>{if(PV)pickFull();const p=$('#tab-plus #pw');if(p){p.innerHTML=pickCard();lastPick=pickKey()}if(PV&&pick())art(pick().art)};

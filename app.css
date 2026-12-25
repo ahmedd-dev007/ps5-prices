@@ -182,3 +182,18 @@ h2{font-size:21px;font-weight:650;font-weight:600;letter-spacing:-.01em;padding:
 #car,#dock{scroll-snap-type:x proximity!important;-webkit-overflow-scrolling:touch;contain:layout style}
 #car button,#dock button{backface-visibility:hidden;-webkit-backface-visibility:hidden}
 #car img{box-shadow:0 14px 30px rgba(0,0,0,.44)}
+/* Cover-expanding Liquid Glass card & smooth in-place loading reveals */
+#sheet{will-change:transform,opacity;transform-origin:center center}
+#sheet.morph-open{transition:transform .42s cubic-bezier(.22,1,.36,1),opacity .26s ease,border-radius .42s cubic-bezier(.22,1,.36,1)!important}
+#sheet.morph-close{transition:transform .28s cubic-bezier(.4,0,.2,1),opacity .22s ease,border-radius .28s ease!important}
+#rows.card-fade{opacity:0;transition:none}
+#rows.card-in{opacity:1;transition:opacity .24s ease .08s}
+.skel{display:inline-block;height:14px;border-radius:7px;background:linear-gradient(90deg,rgba(255,255,255,.09) 25%,rgba(255,255,255,.22) 50%,rgba(255,255,255,.09) 75%);background-size:200% 100%;animation:shimmer 1.25s ease-in-out infinite;vertical-align:middle}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.reveal{animation:frev .32s cubic-bezier(.22,1,.36,1) both}
+@keyframes frev{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.psdesc-wrap,.tp-extra-wrap{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .38s cubic-bezier(.22,1,.36,1),opacity .3s ease .06s}
+.psdesc-wrap>div,.tp-extra-wrap>div{overflow:hidden;min-height:0}
+.psdesc-wrap.open,.tp-extra-wrap.open{grid-template-rows:1fr;opacity:1}
+#sheet .tp{margin-top:16px}
+.tback-btn{margin-bottom:12px;height:38px;font-size:14px;padding:0 16px}
