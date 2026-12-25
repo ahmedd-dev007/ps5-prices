@@ -14,11 +14,24 @@ async function update() { // fetch the newest page; when it changed, store it to
 }
 // Covers and artwork are kept on the phone, so they are there at once the next time.
 const PICS = 'pics';
-async function pic(u) { const b = await caches.open(PICS), hit = await b.match(u); if (hit) return hit; const r = await fetch(u, { mode: 'no-cors', credentials: 'omit' }); if (r.ok || r.type === 'opaque') b.put(u, r.clone()).catch(() => {}); return r; }
+let picsBoxP = null;
+const picsBox = () => picsBoxP || (picsBoxP = caches.open(PICS));
+async function pic(u) {
+  const b = await picsBox(), hit = await b.match(u);
+  if (hit) return hit;
+  const r = await fetch(u, { mode: 'no-cors', credentials: 'omit' });
+  if (r.ok || r.type === 'opaque') b.put(u, r.clone()).catch(() => {});
+  return r;
+}
 async function keep(list) {
-  const b = await caches.open(PICS), have = new Set((await b.keys()).map(r => r.url)); if (have.size > 2500) { await caches.delete(PICS); have.clear(); }
-  const todo = list.filter(u => String(u).startsWith('https://image.api.playstation.com/') && !have.has(u)).slice(0, 900);
-  await Promise.all([0, 1, 2, 3].map(async () => { while (todo.length) { try { await pic(todo.shift()); } catch { return; } } }));
+  const b = await picsBox(), have = new Set((await b.keys()).map(r => r.url));
+  if (have.size > 2500) { await caches.delete(PICS); picsBoxP = null; have.clear(); }
+  const todo = list.filter(u => String(u).startsWith('https://image.api.playstation.com/') && !have.has(u)).slice(0, 600);
+  // Gentle background caching (1 worker + small yield) so it never competes with visible covers on screen.
+  while (todo.length) {
+    try { await pic(todo.shift()); } catch { return; }
+    await new Promise(r => setTimeout(r, 90));
+  }
 }
 self.addEventListener('message', e => { if (e.data && Array.isArray(e.data.pics)) e.waitUntil(keep(e.data.pics)); });
 self.addEventListener('install', () => self.skipWaiting());

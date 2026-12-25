@@ -38,11 +38,11 @@ function build(){
  FINS=new Set(mine.fin);NEXT=mine.next.map(x=>({...x}));
  for(const t of mine.taps||[]){const k=NEXT.findIndex(x=>x.id===t.id);if(t.do==='add'&&k<0)NEXT.push({id:t.id,n:t.n,i:t.i,p:!!plusById(t.id)});if((t.do==='remove'||t.do==='start')&&k>=0)NEXT.splice(k,1);if(t.do==='front'&&k>0)NEXT.unshift(...NEXT.splice(k,1));if(t.do==='finish')FINS.add(t.id);if(t.do==='unfinish')FINS.delete(t.id)}
  const days=l=>Math.round((day0-new Date(l).setHours(0,0,0,0))/864e5),same=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
- LIB=(libRaw.list||[]).map(g=>{const a=artOf(g.id),w=cdn(g.w)||a.w;return{id:g.id,name:g.n.replace(/[™®©]/g,'').trim(),icon:cdn(g.i)+'?w=440',art:(w||cdn(g.i))+'?w=1200',logo:a.l?a.l+'?w=600':null,s:g.s,l:g.l,ago:days(g.l),played:g.s/3600,got:g.t?g.t[0]:0,of:g.t?g.t[1]:0,e:g.e,d:g.d,fin:FINS.has(g.id)}});
- for(const g of data.games)if(g.bought&&!LIB.some(x=>x.id===String(g.id)||same(x.name)===same(g.name))){const a=artOf(g.id);LIB.push({id:String(g.id),name:g.name,icon:g.img+'?w=440',art:(g.wide||a.w||g.img)+'?w=1200',logo:a.l?a.l+'?w=600':null,s:0,l:g.bought,ago:days(g.bought),played:0,got:0,of:0,fin:FINS.has(String(g.id)),fresh:false})}
+ LIB=(libRaw.list||[]).map(g=>{const a=artOf(g.id),w=cdn(g.w)||a.w;return{id:g.id,name:g.n.replace(/[™®©]/g,'').trim(),icon:cdn(g.i)+'?w=400',art:(w||cdn(g.i))+'?w=960',logo:a.l?a.l+'?w=560':null,s:g.s,l:g.l,ago:days(g.l),played:g.s/3600,got:g.t?g.t[0]:0,of:g.t?g.t[1]:0,e:g.e,d:g.d,fin:FINS.has(g.id)}});
+ for(const g of data.games)if(g.bought&&!LIB.some(x=>x.id===String(g.id)||same(x.name)===same(g.name))){const a=artOf(g.id);LIB.push({id:String(g.id),name:g.name,icon:g.img+'?w=400',art:(g.wide||a.w||g.img)+'?w=960',logo:a.l?a.l+'?w=560':null,s:0,l:g.bought,ago:days(g.bought),played:0,got:0,of:0,fin:FINS.has(String(g.id)),fresh:false})}
  for(const g of store.get('begun')||[])if(!LIB.some(x=>x.id===g.id))LIB.push({...g,s:0,ago:days(g.l),played:0,got:0,of:0,fresh:true,fin:FINS.has(g.id)});
  LIB.sort((a,b)=>b.l-a.l);
- WISH=data.games.filter(g=>!g.bought).map(g=>{const a=artOf(g.id);return{id:String(g.id),name:g.name,icon:g.img+'?w=440',art:(g.wide||a.w||g.img)+'?w=1200',logo:a.l?a.l+'?w=600':null,rows:g.data.rows,bell:g.alert,raw:g}});
+ WISH=data.games.filter(g=>!g.bought).map(g=>{const a=artOf(g.id);return{id:String(g.id),name:g.name,icon:g.img+'?w=400',art:(g.wide||a.w||g.img)+'?w=960',logo:a.l?a.l+'?w=560':null,rows:g.data.rows,bell:g.alert,raw:g}});
  if(open)S.open=LIB.findIndex(x=>x.id===open);if(front)focus=Math.max(0,LIB.findIndex(x=>x.id===front));const w=WISH.findIndex(x=>x.id===wid);S.w=w>=0?w:Math.min(S.w,Math.max(0,WISH.length-1));
 }
 function buildPlus(){if(!plusRaw)return;const f=g=>({id:String(g[0]),name:g[1],img:cdn(g[2]),end:g[3]||0});PLUS={month:plusRaw.month.map(f),extra:plusRaw.extra.map(f)};PLUS.byId=new Map([...PLUS.month,...PLUS.extra].map(g=>[g.id,g]));groups={}}
@@ -61,7 +61,9 @@ const ICON={wishlist:'<path d="M12 20.300S3.500 15.400 3.500 9.300A4.700 4.700 0
 const TABS=[['wishlist','Wishlist'],['library','Library'],['plus','PS Plus']];
 $('#tabs').innerHTML='<span class="blob"></span>'+TABS.map(t=>`<button data-m="${t[0]}"><svg width="24" height="24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">${ICON[t[0]]}</svg>${t[1]}</button>`).join('');
 const FX={};
-function art(src,soft=false,instant=false){const box=$('#bg'),im=box.children;box.classList.toggle('soft',soft);box.classList.toggle('mist',!soft&&S.mode==='library'&&S.arrange===0&&S.open<0);if(!src||im[top_]._s===src)return;const old=im[top_],n=1-top_,el=im[n],hadOld=!!old._s&&old.classList.contains('on');el._s=src;top_=n;old.classList.remove('over','prep');if(hadOld)old.classList.add('under','on');el.classList.remove('on','under','over');el.classList.add('prep');el.src=src;el.style.objectPosition='64% 30%';const go=()=>{if(top_!==n)return;if(instant){el.classList.remove('prep','under');el.style.transition='none';el.classList.add('on','over');old.classList.remove('on','under','over');requestAnimationFrame(()=>{el.style.transition=''});return}void el.offsetWidth;el.classList.remove('prep');el.classList.add('on','over');clearTimeout(el._t);el._t=setTimeout(()=>{if(top_===n)old.classList.remove('on','under','over')},620)};if(SEEN.has(src)&&el.complete&&el.naturalWidth>0)go();else(el.decode?el.decode():Promise.resolve()).then(go,go)}
+let curBg=null;
+function bgNode(src){const box=$('#bg');let el=[...box.children].find(i=>i._s===src);if(el)return el;const wSet=new Set(WISH.map(g=>g.art));if(box.children.length>=10){el=[...box.children].find(i=>i!==curBg&&!i.classList.contains('under')&&!wSet.has(i._s))||[...box.children].find(i=>i!==curBg&&!i.classList.contains('under'))}if(!el){el=document.createElement('img');el.alt='';box.appendChild(el)}el._s=src;el.decoding='async';el.src=src;return el}
+function art(src,soft=false,instant=false){const box=$('#bg');box.classList.toggle('soft',soft);box.classList.toggle('mist',!soft&&S.mode==='library'&&S.arrange===0&&S.open<0);if(!src)return;if(curBg&&curBg._s===src&&curBg.classList.contains('on'))return;const old=curBg,el=bgNode(src);curBg=el;el.style.objectPosition='64% 30%';for(const c of box.children){if(c===el)continue;if(c===old&&old._s&&old.classList.contains('on')){c.classList.remove('over','prep');c.classList.add('under','on')}else c.classList.remove('on','under','over','prep')}el.classList.remove('on','under','over');el.classList.add('prep');const go=()=>{if(curBg!==el)return;if(instant){el.classList.remove('prep','under');el.style.transition='none';el.classList.add('on','over');if(old&&old!==el)old.classList.remove('on','under','over');requestAnimationFrame(()=>{el.style.transition=''});return}void el.offsetWidth;el.classList.remove('prep');el.classList.add('on','over');clearTimeout(el._t);el._t=setTimeout(()=>{if(curBg===el&&old&&old!==el)old.classList.remove('on','under','over')},600)};if(el.complete&&el.naturalWidth>0)go();else(el.decode?el.decode():Promise.resolve()).then(go,go)}
 const mid=r=>{const c=r.scrollLeft+r.clientWidth/2;let b=0,m=1e9;[...r.children].forEach((e,i)=>{const d=Math.abs(e.offsetLeft+e.offsetWidth/2-c);if(d<m){m=d;b=i}});return b};
 const centre=(r,i,smooth)=>{const e=r.children[i];if(e)r.scrollTo({left:e.offsetLeft+e.offsetWidth/2-r.clientWidth/2,behavior:smooth?'smooth':'instant'})};
 const line=g=>g.s<60?(g.fresh?'Just started':'Not played yet'):`${hoursOf(g)} played. Last played ${ago(g.ago).toLowerCase()}`;
@@ -105,13 +107,13 @@ function basket(){const T=totals(),n=B.sel.size,best=T[0]&&!T[0].miss?T[0]:null,
 
 /* ---- library ---- */
 function library(){const v=$('#tab-library'),o=order();if(!LIB.length&&!NEXT.length)return v.innerHTML=emptyLib();const pill=`<button id="vw" class="glass pill round" aria-haspopup="menu" aria-label="View: ${VIEWS[S.arrange][0]}">${svg(VIEWS[S.arrange][1])}</button>`+(S.arrange===1?'':`<button id="sort" class="glass pill" aria-label="Sort by">${SORT[sort][0]}</button>`),at=Math.max(0,o.indexOf(focus));
- if(S.arrange===0){v.innerHTML=`<div class="has"><h1 style="position:absolute;top:58px">Library</h1>${pill}${strip()}<div id="car" class="rail" data-snap>${o.map(i=>`<button data-c="${i}" aria-label="${esc(LIB[i].name)}"><img class="lc" decoding="async" data-s="${LIB[i].icon}" alt=""></button>`).join('')}</div><div id="cap"></div></div>`;
+ if(S.arrange===0){v.innerHTML=`<div class="has"><h1 style="position:absolute;top:58px">Library</h1>${pill}${strip()}<div id="car" class="rail" data-snap>${o.map((i,idx)=>`<button data-c="${i}" aria-label="${esc(LIB[i].name)}"><img class="lc" decoding="async" ${Math.abs(idx-at)<=3?'fetchpriority="high" src':'data-s'}="${LIB[i].icon}" alt=""></button>`).join('')}</div><div id="cap"></div></div>`;
   const r=$('#car');centre(r,at);r.onscroll=()=>spin(r,o);spin(r,o)}
  if(S.arrange===1){const q={k:[],p:[],f:[]};LIB.map((_,i)=>i).sort(SORT[0][1]).forEach(i=>{const g=LIB[i];(!isFin(g)?q.k:g.got<g.of&&g.got/g.of>=.9?q.p:q.f).push(i)});
   const sq=(i,t)=>`<button class="sq press" data-o="${i}"><img class="c lc" decoding="async" data-s="${LIB[i].icon}" alt=""><span class="nm">${esc(LIB[i].name)}</span><span class="sub">${t}</span></button>`,row=(t,l,f)=>l.length?`<section class="shelf"><h2>${t}</h2><div class="rail">${l.map(f).join('')}</div></section>`:'';
   v.innerHTML=`${pill}<div class="page"><h1>Library</h1>${nextRail()}${row('Keep playing',q.k,i=>{const g=LIB[i];return `<button class="wide press" data-o="${i}"><div><img class="a" decoding="async" data-s="${g.art}" alt="">${lg(g,'l')}</div><span class="nm">${esc(g.name)}</span><span class="sub">${g.s<60?'Just started':hoursOf(g)+' played, '+ago(g.ago).toLowerCase()}</span></button>`})}${row('Close to platinum',q.p,i=>sq(i,LIB[i].of-LIB[i].got+(LIB[i].of-LIB[i].got===1?' trophy left':' trophies left')))}${row('Finished',q.f,i=>sq(i,hoursOf(LIB[i])))}</div>`;need(q.k.slice(0,12).map(i=>LIB[i].id));art(LIB[q.k[0]??0].art,true)}
- if(S.arrange===2){v.innerHTML=`${pill}<div class="page" id="gp"><h1>Library</h1>${nextRail()}<h2 style="margin-top:34px">Your games</h2><div class="grid" style="padding-top:16px">${o.map(i=>`<button class="cell" data-o="${i}"><img class="c lc" decoding="async" src="${LIB[i].icon}" alt=""><span class="nm">${esc(LIB[i].name)}</span><span class="sub">${sort===2?(LIB[i].of?LIB[i].got+' of '+LIB[i].of+' trophies':'No trophies'):hoursOf(LIB[i])}</span></button>`).join('')}</div></div>`;art(LIB[o[0]].art,true)}
- if(S.arrange===3){v.innerHTML=`<h1 style="position:absolute;top:58px">Library</h1>${pill}${strip()}<button id="dockinfo"></button><div id="dockwrap" class="glass"></div><div id="dock" class="rail" data-snap>${o.map(i=>`<button data-c="${i}" aria-label="${esc(LIB[i].name)}"><img class="lc" decoding="async" data-s="${LIB[i].icon}" alt=""></button>`).join('')}</div>`;
+ if(S.arrange===2){v.innerHTML=`${pill}<div class="page" id="gp"><h1>Library</h1>${nextRail()}<h2 style="margin-top:34px">Your games</h2><div class="grid" style="padding-top:16px">${o.map(i=>`<button class="cell" data-o="${i}"><img class="c lc" decoding="async" loading="lazy" src="${LIB[i].icon}" alt=""><span class="nm">${esc(LIB[i].name)}</span><span class="sub">${sort===2?(LIB[i].of?LIB[i].got+' of '+LIB[i].of+' trophies':'No trophies'):hoursOf(LIB[i])}</span></button>`).join('')}</div></div>`;art(LIB[o[0]].art,true)}
+ if(S.arrange===3){v.innerHTML=`<h1 style="position:absolute;top:58px">Library</h1>${pill}${strip()}<button id="dockinfo"></button><div id="dockwrap" class="glass"></div><div id="dock" class="rail" data-snap>${o.map((i,idx)=>`<button data-c="${i}" aria-label="${esc(LIB[i].name)}"><img class="lc" decoding="async" ${Math.abs(idx-at)<=3?'fetchpriority="high" src':'data-s'}="${LIB[i].icon}" alt=""></button>`).join('')}</div>`;
   const r=$('#dock');centre(r,at);r.onscroll=()=>swell(r,o);swell(r,o)}}
 let artT;function pickd(i,f){if(i==null)return;if(!f)return;if(focus===i&&f.dataset.i==i)return;focus=i;f.dataset.i=i;art(LIB[i].art);savePlace();clearTimeout(artT);artT=setTimeout(()=>need([LIB[i].id]),250);return true}
 function spin(r,o){const c=r.scrollLeft+r.clientWidth/2,w=r.children[0].offsetWidth;const m0=mid(r);[...r.children].forEach((e,n)=>{if(Math.abs(n-m0)>4){if(e._z!==0){e._z=0;e.style.cssText='visibility:hidden'}return}if(e._z===0)e.style.cssText='';e._z=1;{const im=e.firstChild;if(!im.src)im.src=im.dataset.s}const d=(e.offsetLeft+e.offsetWidth/2-c)/w,k=Math.max(-1,Math.min(1,d));e.style.transform=`perspective(900px) translateX(${-k*w*.1}px) rotateY(${-k*38}deg) scale(${1-Math.abs(k)*.17})`;e.style.zIndex=10-Math.round(Math.abs(d)*3);e.style.filter=`brightness(${1-Math.abs(k)*.4})`});
@@ -152,10 +154,10 @@ function sorted(){const rated=S.plusSort==='score';if(groups[S.plusSort])return 
  const rest=[];let run=null;Object.keys(az).sort().forEach(k=>{if(k==='0 to 9')return rest.push([k,az[k]]);if(run&&run[1].length<6){run[0]=run[0][0]+' to '+k;run[1]=[...run[1],...az[k]]}else rest.push(run=[k,az[k]])});
  const z=rest.at(-1);if(z[1].length<6&&rest.length>1){rest.pop();const p=rest.at(-1);p[0]=p[0][0]+' to '+z[0].at(-1);p[1]=[...p[1],...z[1]]}
  return groups.az={big:big.map(l=>[title(l),l]),rest}}
-const pc=(g,c)=>`<button class="${c} press" data-p="${g.id}"><img class="c" decoding="async" ${c==='cell'?'src':'data-s'}="${g.img}?w=360" alt=""><span class="nm two">${esc(bare(g.name))}</span>${S.plusSort==='score'&&SC()[g.id]?`<span class="sub" aria-label="Metascore ${SC()[g.id]}">${SC()[g.id]}</span>`:''}</button>`;
+const pc=(g,c,eager)=>`<button class="${c} press" data-p="${g.id}"><img class="c" decoding="async" ${c==='cell'||eager?'src':'data-s'}="${g.img}?w=300" alt=""><span class="nm two">${esc(bare(g.name))}</span>${S.plusSort==='score'&&SC()[g.id]?`<span class="sub" aria-label="Metascore ${SC()[g.id]}">${SC()[g.id]}</span>`:''}</button>`;
 function plus(){if(!PLUS.extra.length)return $('#tab-plus').innerHTML='<div class="page"><h1>PS Plus</h1><p class="dim" style="padding:20px var(--pad)">Loading PS Plus in Ukraine...</p></div>';art((pick()||{}).art||PLUS.month[0]?.img+'?w=600',true);
- const rail=([t,l,n],i)=>`<section class="shelf"${i?'':' style="margin-top:20px"'}><h2>${esc(t)}</h2>${n?`<p class="dim" style="padding:2px var(--pad) 0;font-size:15px">${n}</p>`:''}<div class="rail">${l.map(g=>pc(g,'sq')).join('')}</div></section>`,G2=sorted();
- $('#tab-plus').innerHTML=`<div class="page"><h1>PS Plus</h1><div id="pw">${pickCard()}</div><label class="glass find" style="margin-top:22px"><svg width="18" height="18" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" aria-hidden="true"><circle cx="7.500" cy="7.500" r="5.500"/><path d="M12 12l4.500 4.500"/></svg><input id="q" type="search" placeholder="Find a game" aria-label="Find a game" autocomplete="off"></label><div id="res" hidden></div><div id="browse"><section class="shelf"><h2>Free this month</h2><div id="month" class="rail" data-snap>${PLUS.month.map(g=>`<button data-p="${g.id}"><img src="${g.img}?w=700" alt=""><span class="nm">${esc(bare(g.name))}</span></button>`).join('')}</div></section><section class="shelf" style="margin-top:40px"><div style="display:flex;align-items:center;justify-content:space-between;padding-right:var(--pad)"><h2 style="font-size:26px;font-weight:700">PS Plus Extra</h2><button id="ps" class="glass pill" aria-haspopup="menu">${PSORT.find(p=>p[0]===S.plusSort)[1]}${DOWN}</button></div><p class="dim" style="padding:2px var(--pad) 0;font-size:15px">${PLUS.extra.length} games in Ukraine${S.plusSort==='score'?'. Metascores via Deku Deals':''}</p></section>${G2.rest.map(rail).join('')}<section class="shelf" style="margin-top:46px"><h2 style="font-size:26px;font-weight:700">Game series</h2><p class="dim" style="padding:2px var(--pad) 0;font-size:15px">Whole franchises in PS Plus Extra</p></section>${G2.big.map(rail).join('')}</div></div>`;
+ const rail=([t,l,n],i)=>`<section class="shelf"${i?'':' style="margin-top:20px"'}><h2>${esc(t)}</h2>${n?`<p class="dim" style="padding:2px var(--pad) 0;font-size:15px">${n}</p>`:''}<div class="rail">${l.map((g,j)=>pc(g,'sq',i<2&&j<5)).join('')}</div></section>`,G2=sorted();
+ $('#tab-plus').innerHTML=`<div class="page"><h1>PS Plus</h1><div id="pw">${pickCard()}</div><label class="glass find" style="margin-top:22px"><svg width="18" height="18" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" aria-hidden="true"><circle cx="7.500" cy="7.500" r="5.500"/><path d="M12 12l4.500 4.500"/></svg><input id="q" type="search" placeholder="Find a game" aria-label="Find a game" autocomplete="off"></label><div id="res" hidden></div><div id="browse"><section class="shelf"><h2>Free this month</h2><div id="month" class="rail" data-snap>${PLUS.month.map(g=>`<button data-p="${g.id}"><img src="${g.img}?w=600" alt=""><span class="nm">${esc(bare(g.name))}</span></button>`).join('')}</div></section><section class="shelf" style="margin-top:40px"><div style="display:flex;align-items:center;justify-content:space-between;padding-right:var(--pad)"><h2 style="font-size:26px;font-weight:700">PS Plus Extra</h2><button id="ps" class="glass pill" aria-haspopup="menu">${PSORT.find(p=>p[0]===S.plusSort)[1]}${DOWN}</button></div><p class="dim" style="padding:2px var(--pad) 0;font-size:15px">${PLUS.extra.length} games in Ukraine${S.plusSort==='score'?'. Metascores via Deku Deals':''}</p></section>${G2.rest.map(rail).join('')}<section class="shelf" style="margin-top:46px"><h2 style="font-size:26px;font-weight:700">Game series</h2><p class="dim" style="padding:2px var(--pad) 0;font-size:15px">Whole franchises in PS Plus Extra</p></section>${G2.big.map(rail).join('')}</div></div>`;
  $('#q').oninput=e=>{const q=e.target.value.trim().toLowerCase(),l=q?[...PLUS.month,...PLUS.extra].filter(g=>bare(g.name).toLowerCase().includes(q)):[];if(S.plusSort==='score')l.sort((a,b)=>(SC()[b.id]||0)-(SC()[a.id]||0));$('#res').hidden=!q;$('#browse').hidden=$('#pw').hidden=!!q;if(q)$('#tab-plus .page').scrollTop=0;$('#res').innerHTML=l.length?`<div class="grid">${l.slice(0,60).map(g=>pc(g,'cell')).join('')}</div>`:'<p class="dim" style="padding:28px var(--pad);font-size:17px">No PS Plus game with that name.</p>'}}
 
 let drawn={library:'',wishlist:'',plus:''},lastv={library:'',wishlist:'',plus:''},lastPick='',restoredScroll={};
@@ -180,11 +182,11 @@ function render(force,keep){unmenu();if(S.mode!=='plus')PV=false;const deep=S.mo
  if(PV){pickFull();$('#detail').dataset.g=-1;const p=pick();if(p){if(!SEEN.has(p.art)&&p.icon)art(p.icon,true,true);art(p.art,false)}}
  else if(deep){const g=LIB[S.open];if(g){const dk=detailKey(g);if(+$('#detail').dataset.g!==S.open||$('#detail').dataset.k!==dk||!$('#detail').innerHTML){$('#detail').dataset.g=S.open;$('#detail').dataset.k=dk;detail()}art(g.icon,true,true)}}
  else{$('#detail').dataset.g=-1;$('#detail').dataset.k='';if(S.mode==='wishlist'&&WISH[S.w])art(WISH[S.w].art,false);else if(S.mode==='plus')art((pick()||{}).art||PLUS.month[0]?.img+'?w=600',true);else if(S.mode==='library'&&LIB.length){if(S.arrange===0||S.arrange===3)focus!=null&&LIB[focus]&&art(LIB[focus].art,false);else art(LIB[order()[0]].art,true)}}
- $$('#tabs button').forEach((b,i)=>{const on=b.dataset.m===S.mode;on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');if(on)$('#tabs .blob').style.transform=`translateX(${i*100}%)`});lenses()}
+ $$('#tabs button').forEach((b,i)=>{const on=b.dataset.m===S.mode;on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');if(on&&!$('#tabs').classList.contains('scrub'))$('#tabs .blob').style.transform=`translateX(${i*100}%)`});lenses()}
 const openG=i=>{focus=i;shut();send({open:i});render()},back=()=>{shut();if(PV){PV=false;savePlace()}else send({open:-1});render()};
 /* ---- touch, mouse and trackpad ---- */
 let P=null,moved=false;
-document.addEventListener('pointerdown',e=>{moved=false;if(e.button)return;const t=e.target;P={at:e.timeStamp,x:e.clientX,y:e.clientY,t,mouse:e.pointerType==='mouse',id:e.pointerId,v:0,lx:e.clientX,ly:e.clientY,lt:e.timeStamp,rail:t.closest('.rail'),page:t.closest('.page,#rows'),grab:t.closest('#grab')&&!t.closest('#shut')};P.sl=P.rail?.scrollLeft;P.st=P.page?.scrollTop;
+document.addEventListener('pointerdown',e=>{moved=false;if(e.button||e.target.closest('#tabs'))return;const t=e.target;P={at:e.timeStamp,x:e.clientX,y:e.clientY,t,mouse:e.pointerType==='mouse',id:e.pointerId,v:0,lx:e.clientX,ly:e.clientY,lt:e.timeStamp,rail:t.closest('.rail'),page:t.closest('.page,#rows'),grab:t.closest('#grab')&&!t.closest('#shut')};P.sl=P.rail?.scrollLeft;P.st=P.page?.scrollTop;
  const qc=t.closest('.qc');if(qc&&NEXT.length>1)P.hold=setTimeout(()=>{if(P&&!moved){P.held='q';moved=true;P.qc=qc;P.ox=qc.offsetLeft;P.oy=qc.offsetTop;qc.classList.add('lift');qc.style.transform='scale(1.1)'}},300);
  if(t.closest('#ban'))P.ban=true;
  const c=t.closest('#gp .cell');if(c)P.hold=setTimeout(()=>{if(P&&!moved){P.held=true;moved=true;$('#gp').classList.add('holding');swellGrid(P.x,P.y)}},300)});
@@ -240,7 +242,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.conta
 const SEEN=new Set(),wake=i=>{if(i&&!i.getAttribute('src')&&i.dataset.s){i._t0=performance.now();i.src=i.dataset.s}};
 // Pre-populate SEEN from the Service Worker cache so covers appear immediately after iOS closes & reopens the app.
 if('caches'in window)caches.open('pics').then(b=>b.keys()).then(ks=>{ks.forEach(r=>SEEN.add(r.url));document.querySelectorAll('#view img').forEach(i=>{const u=i.getAttribute('src')||i.dataset.s;if(u&&SEEN.has(u)){wake(i);if(i.complete&&i.naturalWidth>0)i.classList.add('in','now')}})}).catch(()=>{});
-document.addEventListener('load',e=>{const i=e.target;if(i.tagName==='IMG'){SEEN.add(i.src);if(i._t0&&performance.now()-i._t0<65)i.classList.add('now');i.classList.add('in')}},true);
+document.addEventListener('load',e=>{const i=e.target;if(i.tagName==='IMG'){SEEN.add(i.src);if(i._t0&&performance.now()-i._t0<120)i.classList.add('now');i.classList.add('in')}},true);
 /** Covers from one screen behind to two screens ahead. They are never taken away again. */
 function fill(r){const a=r.scrollLeft-r.clientWidth,b=r.scrollLeft+r.clientWidth*3;for(const c of r.children){const x=c.offsetLeft;if(x>b)break;if(x>a)c.querySelectorAll('img[data-s]').forEach(wake)}}
 document.addEventListener('scroll',e=>{const r=e.target;if(r.classList?.contains('rail')&&r.id!=='car'&&r.id!=='dock')fill(r)},{capture:true,passive:true});
@@ -248,18 +250,88 @@ function watchPage(p){if(!p||p._io)return;const io=new IntersectionObserver(E=>E
 new MutationObserver(L=>{for(const m of L)for(const n of m.addedNodes){if(n.nodeType!==1)continue;const im=n.tagName==='IMG'?[n]:n.querySelectorAll('img');for(const i of im){const u=i.getAttribute('src')||i.dataset.s;if(SEEN.has(u)){wake(i);i.classList.add('in','now')}else if(i.getAttribute('src')){i._t0=performance.now();if(i.complete&&i.naturalWidth>0){SEEN.add(i.src);i.classList.add('in','now')}}}
  const p=n.classList.contains('page')?n:n.querySelector('.page');if(p)watchPage(p)}}).observe(document.body,{childList:true,subtree:true});
 const readyPic=u=>!u||SEEN.has(u)?Promise.resolve():new Promise(ok=>{const i=new Image();i.onload=()=>{(i.decode?i.decode():Promise.resolve()).catch(()=>{}).then(()=>{SEEN.add(u);ok()})};i.onerror=ok;i.src=u}),pause=ms=>new Promise(r=>setTimeout(r,ms));
+/** Keep every Wishlist game's backdrop <img> mounted & decoded in #bg so even the very first swipe (and after returning from PS Plus) is 0ms instant. */
+const nearWish=()=>{for(const g of WISH.slice(0,8)){if(g?.art){const el=bgNode(g.art);el.decode?.().then(()=>SEEN.add(g.art),()=>{})}if(g?.logo)readyPic(g.logo)}};
 /** Artwork, logo and words change together; the old artwork stays solid underneath while the new one fades in. */
 let swapN=0;async function swapWish(n){const g=WISH[n];if(!g||n===S.w)return;S.w=n;const me=++swapN;savePlace();
  document.querySelectorAll('#pick [data-w]').forEach(b=>b.setAttribute('aria-selected',+b.dataset.w===n));const b=document.querySelector(`#pick [data-w="${n}"]`);b?.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});
+ const bgEl=g.art?bgNode(g.art):null;
+ const bgReady=bgEl&&bgEl.complete&&bgEl.naturalWidth>0;
  const box=$('#tab-wishlist .wi');box?.classList.add('out');
- await Promise.all([pause(170),Promise.race([Promise.all([readyPic(g.art),readyPic(g.logo)]),pause(1500)])]);
+ if(bgReady){art(g.art);await Promise.all([pause(135),Promise.race([readyPic(g.logo),pause(200)])])}
+ else{await Promise.all([pause(135),Promise.race([Promise.all([bgEl?.decode?.().catch(()=>{}),readyPic(g.logo)]),pause(320)])]);if(me===swapN&&S.mode==='wishlist')art(g.art)}
  if(me!==swapN||S.mode!=='wishlist'||!$('#tab-wishlist .wi'))return;
- art(g.art);$('#tab-wishlist .wi').innerHTML=wishInfo(g);$('#tab-wishlist').dataset.w=n;
+ $('#tab-wishlist .wi').innerHTML=wishInfo(g);$('#tab-wishlist').dataset.w=n;
  requestAnimationFrame(()=>requestAnimationFrame(()=>$('#tab-wishlist .wi')?.classList.remove('out')));nearWish()}
-const nearWish=()=>setTimeout(()=>[S.w+1,S.w-1].forEach(i=>{const g=WISH[i];if(g){readyPic(g.art);readyPic(g.logo)}}),300);
-/** Covers and wishlist artwork saved on the phone so cold reopens and scrolling stay instant. */
-function keepCovers(){const c=navigator.serviceWorker?.controller;if(!c||navigator.connection?.saveData)return;const urls=[...WISH.flatMap(g=>[g.icon,g.art,g.logo]),...LIB.map(g=>g.icon),...LIB.slice(0,20).map(g=>g.art),...PLUS.month.map(g=>g.img+'?w=700'),...PLUS.extra.map(g=>g.img+'?w=360')].filter(Boolean);if(urls.length)c.postMessage({pics:urls})}
-setTimeout(keepCovers,2500);
+/** Background cover caching: runs gently after the app settles so it never slows visible covers on launch. */
+let keptOnce=false;
+function keepCovers(force){const c=navigator.serviceWorker?.controller;if(!c||navigator.connection?.saveData||(keptOnce&&!force))return;
+ const urls=[...WISH.flatMap(g=>[g.art,g.logo,g.icon]),...LIB.map(g=>g.icon),...PLUS.month.map(g=>g.img+'?w=600'),...PLUS.extra.map(g=>g.img+'?w=300')].filter(Boolean);
+ if(urls.length){keptOnce=true;c.postMessage({pics:urls})}}
+setTimeout(()=>keepCovers(false),10000);
+
+/* ---- Liquid Glass interactive thumb-scrubbing on bottom tab bar ---- */
+(function initTabScrub(){
+ const bar=$('#tabs');if(!bar)return;
+ let st=null,lastClickSuppress=0;
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ function applyScrub(x){
+  const r=st.rect,inner=r.width-8,slot=inner/3,raw=(x-r.left-4-slot/2)/slot;
+  const clamped=clamp(raw,0,2),over=raw<0?raw*0.28:raw>2?(raw-2)*0.28:0;
+  const dx=(x-st.lx),vel=clamp(dx/28,-1,1);st.lx=x;
+  const blob=bar.querySelector('.blob');
+  if(blob){
+   const stretchX=1.08+Math.min(0.12,Math.abs(vel)*0.12),stretchY=1.12-Math.min(0.06,Math.abs(vel)*0.06);
+   blob.style.transform=`translateX(${(clamped+over)*100}%) scale(${stretchX},${stretchY})`;
+  }
+  const shift=(clamped-1)*6+over*22;
+  bar.style.transform=`translateX(${shift.toFixed(1)}px) scale(1.035)`;
+  const idx=clamp(Math.round(clamped),0,2);
+  bar.querySelectorAll('button').forEach((btn,i)=>btn.classList.toggle('hot',i===idx));
+  if(idx!==st.idx){
+   st.idx=idx;
+   const mode=TABS[idx][0];
+   if(S.mode!==mode){send({mode,open:-1});render()}
+  }
+ }
+ bar.addEventListener('pointerdown',e=>{
+  if(e.button)return;
+  const rect=bar.getBoundingClientRect(),cur=TABS.findIndex(t=>t[0]===S.mode);
+  st={id:e.pointerId,x0:e.clientX,lx:e.clientX,rect,idx:cur<0?1:cur,drag:false,btn:e.target.closest('button[data-m]')};
+ });
+ bar.addEventListener('pointermove',e=>{
+  if(!st||e.pointerId!==st.id)return;
+  if(!st.drag&&Math.abs(e.clientX-st.x0)>6){
+   st.drag=true;bar.classList.add('scrub');
+   try{bar.setPointerCapture(e.pointerId)}catch{}
+  }
+  if(st.drag){e.preventDefault();applyScrub(e.clientX)}
+ });
+ function end(e){
+  if(!st||e.pointerId!==st.id)return;
+  const wasDrag=st.drag,idx=st.idx,tapBtn=st.btn;st=null;
+  bar.classList.remove('scrub');
+  bar.style.transform='';
+  bar.querySelectorAll('button').forEach(b=>b.classList.remove('hot'));
+  const blob=bar.querySelector('.blob');
+  if(wasDrag){
+   lastClickSuppress=Date.now();
+   if(blob)blob.style.transform=`translateX(${idx*100}%)`;
+   const mode=TABS[idx][0];
+   if(S.mode!==mode){send({mode,open:-1});render()}
+  }else if(e.type==='pointerup'){
+   const btn=e.target.closest?.('button[data-m]')||tapBtn;
+   const mode=btn?.dataset?.m;
+   if(mode){
+    lastClickSuppress=Date.now();
+    if(S.mode!==mode||S.open>=0||PV){PV=false;send({mode,open:-1});render()}
+   }
+  }
+ }
+ bar.addEventListener('pointerup',end);
+ bar.addEventListener('pointercancel',end);
+ bar.addEventListener('click',e=>{if(Date.now()-lastClickSuppress<350){e.stopPropagation();e.preventDefault()}},true);
+})();
 
 /* ---- real data ---- */
 window.lenses=()=>{};
@@ -345,17 +417,17 @@ async function load(){if(!link)return connect();if(loading)return;loading=true;a
      const hit=[...applyList(s.list),...applyLib(s.lib),...applyMine(s.mine),...applyPick(s.pickNow),...(s.plus?applyPlus(s.plus):[])];
      if(hit.length){build();soon(hit)}
    }catch(e){told(e.message)}
-   loading=false;loadedAt=Date.now();keepCovers();return;
+   loading=false;loadedAt=Date.now();nearWish();return;
  }
  const get=(fn,f)=>call(fn).then(r=>{const hit=f(JSON.parse(r));if(hit&&hit.length){build();soon(hit)}});
  const r=await Promise.allSettled([get('list',applyList),get('lib',applyLib),get('mine',applyMine),get('pickNow',applyPick),!plusRaw||Date.now()-plusRaw.at>43200000?get('plus',applyPlus):0,dlCall()]);
- loading=false;loadedAt=Date.now();keepCovers();const bad=r.find(x=>x.status==='rejected');if(bad&&r[0].status==='rejected')told(bad.reason.message)}
+ loading=false;loadedAt=Date.now();nearWish();const bad=r.find(x=>x.status==='rejected');if(bad&&r[0].status==='rejected')told(bad.reason.message)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){savePlaceNow();return}if(link){post();if(Date.now()-loadedAt>120000)load()}});
 addEventListener('pagehide',savePlaceNow);
 addEventListener('online',()=>post());
 let W0=innerWidth;addEventListener('resize',()=>{if(innerWidth!==W0){W0=innerWidth;drawn={library:'',wishlist:'',plus:''};render(true)}});
 buildPlus();build();
 {const pl=store.get('place');if(pl){if(['wishlist','library','plus'].includes(pl.mode))S.mode=pl.mode;if(pl.sort===0||pl.sort===1||pl.sort===2)sort=pl.sort;if(pl.focusId){const fi=LIB.findIndex(x=>x.id===pl.focusId);if(fi>=0)focus=fi}if(pl.openId&&S.mode==='library'){const oi=LIB.findIndex(x=>x.id===pl.openId);if(oi>=0)S.open=oi}if(pl.wishId){const wi=WISH.findIndex(x=>x.id===pl.wishId);if(wi>=0)S.w=wi}if(pl.pv&&S.mode==='plus'&&pk)PV=true;savedScroll=pl.scroll||null}}
-ready=true;render(true);
+ready=true;render(true);nearWish();
 {const g=new URLSearchParams(location.search).get('g');if(g){history.replaceState(null,'',location.pathname+location.hash);goTo(g)}}
 load();if(link)pushCheck();
